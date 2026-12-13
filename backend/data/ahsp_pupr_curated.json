@@ -1,0 +1,820 @@
+{
+  "metadata": {
+    "source": "Permen PUPR No. 1 Tahun 2022 & Pedoman AHSP Bidang Cipta Karya (Curated MVP Subset)",
+    "version": "1.0.0",
+    "item_count": 48
+  },
+  "items": [
+    {
+      "code": "A.2.2.1.9",
+      "category": "Pekerjaan Persiapan",
+      "name": "Pembersihan 1 m2 Lapangan dan Perataan",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.9",
+      "aliases": ["bersihkan lahan", "land clearing", "pembersihan lokasi proyek", "perataan lahan"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.050" }
+      ]
+    },
+    {
+      "code": "A.2.2.1.4",
+      "category": "Pekerjaan Persiapan",
+      "name": "Pengukuran dan Pemasangan 1 m' Bouwplank",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.4",
+      "aliases": ["pasang bowplank", "pengukuran as bangunan", "papan duga bouwplank"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.19", "name": "Kayu Kaso 5/7 Kelas III", "unit": "m3", "coefficient": "0.012" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.020" },
+        { "type": "bahan", "resource_id": "M.40", "name": "Papan Kayu Kelas III (2/20)", "unit": "m3", "coefficient": "0.007" }
+      ]
+    },
+    {
+      "code": "A.2.2.1.2",
+      "category": "Pekerjaan Persiapan",
+      "name": "Pembuatan 1 m' Pagar Sementara dari Seng Gelombang Tinggi 2 Meter",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.2",
+      "aliases": ["pagar proyek seng", "pagar pengaman sementara", "pagar keliling proyek"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.400" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.020" },
+        { "type": "bahan", "resource_id": "M.18", "name": "Dolken Kayu Galam dia. 8-10 cm / 4m", "unit": "batang", "coefficient": "1.250" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "2.500" },
+        { "type": "bahan", "resource_id": "M.20", "name": "Seng Gelombang BJLS 30", "unit": "lembar", "coefficient": "1.200" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.19", "name": "Kayu Kaso 5/7 Kelas III", "unit": "m3", "coefficient": "0.072" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.060" }
+      ]
+    },
+    {
+      "code": "A.2.2.1.5",
+      "category": "Pekerjaan Persiapan",
+      "name": "Pembuatan 1 m2 Kantor Sementara (Direksi Keet) Lantai Plesteran",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.5",
+      "aliases": ["direksi keet", "kantor proyek sementara", "gudang semen dan alat"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "2.000" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "2.000" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "1.000" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.050" },
+        { "type": "bahan", "resource_id": "M.18", "name": "Dolken Kayu Galam dia. 8-10 cm / 4m", "unit": "batang", "coefficient": "1.250" },
+        { "type": "bahan", "resource_id": "M.39", "name": "Balok Kayu Kelas II (Kusen/Konstruksi)", "unit": "m3", "coefficient": "0.180" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.800" },
+        { "type": "bahan", "resource_id": "M.20", "name": "Seng Gelombang BJLS 30", "unit": "lembar", "coefficient": "1.500" },
+        { "type": "bahan", "resource_id": "M.17", "name": "Plywood / Multiplek 9 mm (122x244)", "unit": "lembar", "coefficient": "0.600" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "35.000" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.150" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.1",
+      "category": "Pekerjaan Tanah",
+      "name": "Penggalian 1 m3 Tanah Biasa Sedalam 1 Meter",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.1",
+      "aliases": ["galian tanah pondasi 1m", "gali tanah biasa 1 meter", "galian manual 1m"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.750" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.025" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.2",
+      "category": "Pekerjaan Tanah",
+      "name": "Penggalian 1 m3 Tanah Biasa Sedalam 2 Meter",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.2",
+      "aliases": ["galian tanah 2m", "gali tanah dalam 2 meter", "galian footplate 2m"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.900" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.045" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.9",
+      "category": "Pekerjaan Tanah",
+      "name": "Pengurugan Kembali 1 m3 Galian Tanah",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.9",
+      "aliases": ["urugan tanah kembali", "timbunan tanah bekas galian", "urug kembali pondasi"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.500" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.050" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.11",
+      "category": "Pekerjaan Tanah",
+      "name": "Pengurugan 1 m3 dengan Pasir Urug",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.11",
+      "aliases": ["urugan pasir bawah pondasi", "urug pasir lantai", "pasir urug padat"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.06", "name": "Pasir Urug", "unit": "m3", "coefficient": "1.200" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.10",
+      "category": "Pekerjaan Tanah",
+      "name": "Pemadatan 1 m3 Tanah (per 20 cm) dengan Stamper",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.10",
+      "aliases": ["pemadatan tanah stamper", "kompaksi tanah", "padatkan urugan"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.500" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.050" },
+        { "type": "peralatan", "resource_id": "E.03", "name": "Sewa Stamper Kuda / Plate Compactor", "unit": "jam", "coefficient": "0.250" }
+      ]
+    },
+    {
+      "code": "A.3.2.1.9",
+      "category": "Pekerjaan Pondasi",
+      "name": "Pemasangan 1 m3 Batu Kosong (Aanstamping)",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.3.2.1.9",
+      "aliases": ["aanstamping", "batu kosong bawah pondasi", "pasangan batu kosong"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.780" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.390" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.039" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.039" },
+        { "type": "bahan", "resource_id": "M.07", "name": "Batu Belah / Batu Kali 15/20 cm", "unit": "m3", "coefficient": "1.200" },
+        { "type": "bahan", "resource_id": "M.06", "name": "Pasir Urug", "unit": "m3", "coefficient": "0.432" }
+      ]
+    },
+    {
+      "code": "A.3.2.1.2",
+      "category": "Pekerjaan Pondasi",
+      "name": "Pemasangan 1 m3 Pondasi Batu Belah Campuran 1SP : 4PP",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.3.2.1.2",
+      "aliases": ["pondasi batu kali 1:4", "pasangan batu belah 1:4", "pondasi menerus 1:4"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.500" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.750" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.075" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.075" },
+        { "type": "bahan", "resource_id": "M.07", "name": "Batu Belah / Batu Kali 15/20 cm", "unit": "m3", "coefficient": "1.200" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "163.000" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.520" }
+      ]
+    },
+    {
+      "code": "A.3.2.1.3",
+      "category": "Pekerjaan Pondasi",
+      "name": "Pemasangan 1 m3 Pondasi Batu Belah Campuran 1SP : 5PP",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.3.2.1.3",
+      "aliases": ["pondasi batu kali 1:5", "pasangan batu belah 1:5", "pondasi rumah 1:5"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.500" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.750" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.075" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.075" },
+        { "type": "bahan", "resource_id": "M.07", "name": "Batu Belah / Batu Kali 15/20 cm", "unit": "m3", "coefficient": "1.200" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "136.000" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.544" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.1",
+      "category": "Pekerjaan Pondasi",
+      "name": "Pembuatan 1 m3 Beton Mutu f'c = 7,4 MPa (K-100) / Lantai Kerja",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.1",
+      "aliases": ["lantai kerja beton K-100", "lean concrete K100", "rabat beton K-100"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.650" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.275" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.028" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.083" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "247.000" },
+        { "type": "bahan", "resource_id": "M.02", "name": "Pasir Beton", "unit": "kg", "coefficient": "869.000" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "999.000" },
+        { "type": "bahan", "resource_id": "M.04", "name": "Air Kerja", "unit": "liter", "coefficient": "215.000" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.5",
+      "category": "Pekerjaan Beton",
+      "name": "Pembuatan 1 m3 Beton Mutu f'c = 14,5 MPa (K-175), Slump (12 ± 2) cm",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.5",
+      "aliases": ["cor beton K-175", "beton K175", "beton praktis K-175"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.650" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.275" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.028" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.083" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "326.000" },
+        { "type": "bahan", "resource_id": "M.02", "name": "Pasir Beton", "unit": "kg", "coefficient": "760.000" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "1029.000" },
+        { "type": "bahan", "resource_id": "M.04", "name": "Air Kerja", "unit": "liter", "coefficient": "215.000" },
+        { "type": "peralatan", "resource_id": "E.01", "name": "Sewa Concrete Mixer (Molen 0.35 m3)", "unit": "jam", "coefficient": "0.500" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.7",
+      "category": "Pekerjaan Beton",
+      "name": "Pembuatan 1 m3 Beton Mutu f'c = 19,3 MPa (K-225), Slump (12 ± 2) cm",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.7",
+      "aliases": ["cor beton K-225", "beton struktur K225", "beton sloof kolom K-225"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.650" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.275" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.028" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.083" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "371.000" },
+        { "type": "bahan", "resource_id": "M.02", "name": "Pasir Beton", "unit": "kg", "coefficient": "698.000" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "1047.000" },
+        { "type": "bahan", "resource_id": "M.04", "name": "Air Kerja", "unit": "liter", "coefficient": "215.000" },
+        { "type": "peralatan", "resource_id": "E.01", "name": "Sewa Concrete Mixer (Molen 0.35 m3)", "unit": "jam", "coefficient": "0.500" },
+        { "type": "peralatan", "resource_id": "E.02", "name": "Sewa Concrete Vibrator", "unit": "jam", "coefficient": "0.250" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.8",
+      "category": "Pekerjaan Beton",
+      "name": "Pembuatan 1 m3 Beton Mutu f'c = 21,7 MPa (K-250), Slump (12 ± 2) cm",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.8",
+      "aliases": ["cor beton K-250", "beton struktur K250", "pengecoran dak beton K-250", "beton bertulang K-250"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.650" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.275" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.028" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.083" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "384.000" },
+        { "type": "bahan", "resource_id": "M.02", "name": "Pasir Beton", "unit": "kg", "coefficient": "692.000" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "1039.000" },
+        { "type": "bahan", "resource_id": "M.04", "name": "Air Kerja", "unit": "liter", "coefficient": "215.000" },
+        { "type": "peralatan", "resource_id": "E.01", "name": "Sewa Concrete Mixer (Molen 0.35 m3)", "unit": "jam", "coefficient": "0.500" },
+        { "type": "peralatan", "resource_id": "E.02", "name": "Sewa Concrete Vibrator", "unit": "jam", "coefficient": "0.250" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.10",
+      "category": "Pekerjaan Beton",
+      "name": "Pembuatan 1 m3 Beton Mutu f'c = 26,4 MPa (K-300), Slump (12 ± 2) cm",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.10",
+      "aliases": ["cor beton K-300", "beton K300", "beton mutu tinggi K-300", "struktur gedung K300"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.650" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.275" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.028" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.083" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "413.000" },
+        { "type": "bahan", "resource_id": "M.02", "name": "Pasir Beton", "unit": "kg", "coefficient": "681.000" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "1021.000" },
+        { "type": "bahan", "resource_id": "M.04", "name": "Air Kerja", "unit": "liter", "coefficient": "215.000" },
+        { "type": "peralatan", "resource_id": "E.01", "name": "Sewa Concrete Mixer (Molen 0.35 m3)", "unit": "jam", "coefficient": "0.550" },
+        { "type": "peralatan", "resource_id": "E.02", "name": "Sewa Concrete Vibrator", "unit": "jam", "coefficient": "0.300" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.17",
+      "category": "Pekerjaan Beton",
+      "name": "Pembesian 10 kg dengan Besi Polos atau Besi Ulir (Dikonversi per 1 kg)",
+      "unit": "kg",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.17 (per 1 kg)",
+      "aliases": ["pembesian beton", "tulangan besi beton", "rakit besi ulir", "besi beton per kg"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.007" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.007" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.0007" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.0004" },
+        { "type": "bahan", "resource_id": "M.12", "name": "Besi Beton Polos / Ulir", "unit": "kg", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.13", "name": "Kawat Beton (Bendrat)", "unit": "kg", "coefficient": "0.015" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.20",
+      "category": "Pekerjaan Beton",
+      "name": "Pemasangan 1 m2 Bekisting untuk Pondasi",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.20",
+      "aliases": ["bekisting pondasi", "cetakan beton footplate", "bekisting sloof pondasi"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.520" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.260" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.026" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.026" },
+        { "type": "bahan", "resource_id": "M.14", "name": "Kayu Kelas III (Bekisting / Meranti)", "unit": "m3", "coefficient": "0.040" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.300" },
+        { "type": "bahan", "resource_id": "M.16", "name": "Minyak Bekisting", "unit": "liter", "coefficient": "0.100" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.22",
+      "category": "Pekerjaan Beton",
+      "name": "Pemasangan 1 m2 Bekisting untuk Kolom",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.22",
+      "aliases": ["bekisting kolom", "cetakan beton kolom", "bekisting tiang beton"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.660" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.330" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.033" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.033" },
+        { "type": "bahan", "resource_id": "M.14", "name": "Kayu Kelas III (Bekisting / Meranti)", "unit": "m3", "coefficient": "0.040" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.400" },
+        { "type": "bahan", "resource_id": "M.16", "name": "Minyak Bekisting", "unit": "liter", "coefficient": "0.200" },
+        { "type": "bahan", "resource_id": "M.39", "name": "Balok Kayu Kelas II (Kusen/Konstruksi)", "unit": "m3", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.17", "name": "Plywood / Multiplek 9 mm (122x244)", "unit": "lembar", "coefficient": "0.350" },
+        { "type": "bahan", "resource_id": "M.18", "name": "Dolken Kayu Galam dia. 8-10 cm / 4m", "unit": "batang", "coefficient": "2.000" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.23",
+      "category": "Pekerjaan Beton",
+      "name": "Pemasangan 1 m2 Bekisting untuk Balok dan Pelat Lantai",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.23",
+      "aliases": ["bekisting balok", "bekisting dak pelat lantai", "cetakan balok beton"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.660" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.330" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.033" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.033" },
+        { "type": "bahan", "resource_id": "M.14", "name": "Kayu Kelas III (Bekisting / Meranti)", "unit": "m3", "coefficient": "0.040" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.400" },
+        { "type": "bahan", "resource_id": "M.16", "name": "Minyak Bekisting", "unit": "liter", "coefficient": "0.200" },
+        { "type": "bahan", "resource_id": "M.39", "name": "Balok Kayu Kelas II (Kusen/Konstruksi)", "unit": "m3", "coefficient": "0.018" },
+        { "type": "bahan", "resource_id": "M.17", "name": "Plywood / Multiplek 9 mm (122x244)", "unit": "lembar", "coefficient": "0.350" },
+        { "type": "bahan", "resource_id": "M.18", "name": "Dolken Kayu Galam dia. 8-10 cm / 4m", "unit": "batang", "coefficient": "2.000" }
+      ]
+    },
+    {
+      "code": "A.4.4.1.9",
+      "category": "Pekerjaan Dinding",
+      "name": "Pemasangan 1 m2 Dinding Bata Merah (5x11x22) cm Tebal 1/2 Batu Campuran 1SP : 4PP",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.1.9",
+      "aliases": ["pasangan bata merah 1:4", "dinding bata merah setengah bata 1:4", "pasang tembok bata 1:4"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.08", "name": "Bata Merah Kelas 1", "unit": "buah", "coefficient": "70.000" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "11.500" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.043" }
+      ]
+    },
+    {
+      "code": "A.4.4.1.10",
+      "category": "Pekerjaan Dinding",
+      "name": "Pemasangan 1 m2 Dinding Bata Merah (5x11x22) cm Tebal 1/2 Batu Campuran 1SP : 5PP",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.1.10",
+      "aliases": ["pasangan bata merah 1:5", "dinding bata merah 1:5", "tembok bata 1:5"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.08", "name": "Bata Merah Kelas 1", "unit": "buah", "coefficient": "70.000" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "9.680" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.045" }
+      ]
+    },
+    {
+      "code": "A.4.4.1.25",
+      "category": "Pekerjaan Dinding",
+      "name": "Pemasangan 1 m2 Dinding Bata Ringan (AAC / Hebel) Tebal 10 cm dengan Mortar Siap Pakai",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.1.25",
+      "aliases": ["pasang hebel 10cm", "dinding bata ringan", "pasangan AAC mortar thinbed"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.09", "name": "Bata Ringan (AAC / Hebel) 60x20x10 cm", "unit": "buah", "coefficient": "8.400" },
+        { "type": "bahan", "resource_id": "M.10", "name": "Mortar Perekat Bata Ringan (Thinbed)", "unit": "kg", "coefficient": "4.000" }
+      ]
+    },
+    {
+      "code": "A.4.4.1.18",
+      "category": "Pekerjaan Dinding",
+      "name": "Pemasangan 1 m2 Dinding Batako Press Campuran 1SP : 4PP",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.1.18",
+      "aliases": ["pasangan batako", "dinding batako press", "tembok pagar batako"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.11", "name": "Batako Press 40x20x10 cm", "unit": "buah", "coefficient": "12.500" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "10.600" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.048" }
+      ]
+    },
+    {
+      "code": "A.4.4.2.4",
+      "category": "Pekerjaan Plesteran & Acian",
+      "name": "Pemasangan 1 m2 Plesteran 1SP : 4PP Tebal 15 mm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.2.4",
+      "aliases": ["plesteran dinding 1:4", "plester tembok 15mm 1:4", "plester bata 1:4"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "6.240" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.024" }
+      ]
+    },
+    {
+      "code": "A.4.4.2.5",
+      "category": "Pekerjaan Plesteran & Acian",
+      "name": "Pemasangan 1 m2 Plesteran 1SP : 5PP Tebal 15 mm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.2.5",
+      "aliases": ["plesteran dinding 1:5", "plester tembok 1:5", "plesteran 15mm 1:5"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "5.184" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.026" }
+      ]
+    },
+    {
+      "code": "A.4.4.2.27",
+      "category": "Pekerjaan Plesteran & Acian",
+      "name": "Pemasangan 1 m2 Acian Semen pada Dinding Plesteran",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.2.27",
+      "aliases": ["acian dinding", "aci tembok halus", "pekerjaan acian semen"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "3.250" }
+      ]
+    },
+    {
+      "code": "A.4.4.2.24",
+      "category": "Pekerjaan Plesteran & Acian",
+      "name": "Pemasangan 1 m' Benangan / Sudutan Plesteran 1SP : 2PP",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.2.24",
+      "aliases": ["benangan sudut kolom", "siku sudut tembok", "tali air dan benangan"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.080" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.004" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "0.500" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.001" }
+      ]
+    },
+    {
+      "code": "A.4.4.3.35",
+      "category": "Pekerjaan Lantai & Keramik",
+      "name": "Pemasangan 1 m2 Lantai Keramik Ukuran 40x40 cm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.3.35",
+      "aliases": ["pasang keramik 40x40", "lantai keramik 40x40", "ubin keramik ruangan"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.700" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.035" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.035" },
+        { "type": "bahan", "resource_id": "M.21", "name": "Keramik Lantai 40x40 cm", "unit": "m2", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "10.000" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.045" },
+        { "type": "bahan", "resource_id": "M.24", "name": "Semen Warna (Nat)", "unit": "kg", "coefficient": "1.500" }
+      ]
+    },
+    {
+      "code": "A.4.4.3.36",
+      "category": "Pekerjaan Lantai & Keramik",
+      "name": "Pemasangan 1 m2 Lantai Granit / Homogenous Tile Ukuran 60x60 cm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.3.36",
+      "aliases": ["pasang granit 60x60", "homogenous tile 60x60", "lantai granit HT 60x60"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.700" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.035" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.035" },
+        { "type": "bahan", "resource_id": "M.22", "name": "Granit / Homogenous Tile 60x60 cm", "unit": "m2", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "9.800" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.045" },
+        { "type": "bahan", "resource_id": "M.24", "name": "Semen Warna (Nat)", "unit": "kg", "coefficient": "1.300" }
+      ]
+    },
+    {
+      "code": "A.4.4.3.54",
+      "category": "Pekerjaan Lantai & Keramik",
+      "name": "Pemasangan 1 m2 Keramik Dinding Ukuran 25x40 cm (Kamar Mandi / Dapur)",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.3.54",
+      "aliases": ["keramik dinding kamar mandi", "pasang keramik dinding 25x40", "keramik backsplash dapur"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.900" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.450" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.045" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.045" },
+        { "type": "bahan", "resource_id": "M.23", "name": "Keramik Dinding 25x40 cm", "unit": "m2", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "9.300" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.018" },
+        { "type": "bahan", "resource_id": "M.24", "name": "Semen Warna (Nat)", "unit": "kg", "coefficient": "1.940" }
+      ]
+    },
+    {
+      "code": "A.4.4.3.42",
+      "category": "Pekerjaan Lantai & Keramik",
+      "name": "Pemasangan 1 m' Plint Lantai Granit / Keramik 10x60 cm",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.3.42",
+      "aliases": ["plint lantai granit", "list bawah dinding keramik", "plint 10x60"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.090" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.090" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.009" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.25", "name": "Plint Granit / Keramik 10x60 cm", "unit": "buah", "coefficient": "1.750" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "1.140" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.24", "name": "Semen Warna (Nat)", "unit": "kg", "coefficient": "0.100" }
+      ]
+    },
+    {
+      "code": "A.4.7.1.10",
+      "category": "Pekerjaan Pengecatan & Plafon",
+      "name": "Pengecatan 1 m2 Tembok Baru Interior (1 Lapis Plamir, 1 Lapis Cat Dasar, 2 Lapis Cat Penutup)",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.7.1.10",
+      "aliases": ["cat tembok interior", "pengecatan dinding dalam", "cat kamar tidur"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.05", "name": "Tukang Cat", "unit": "OH", "coefficient": "0.063" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.0063" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.26", "name": "Plamir Tembok", "unit": "kg", "coefficient": "0.100" },
+        { "type": "bahan", "resource_id": "M.27", "name": "Cat Dasar (Alkali Sealer)", "unit": "kg", "coefficient": "0.100" },
+        { "type": "bahan", "resource_id": "M.28", "name": "Cat Tembok Interior", "unit": "kg", "coefficient": "0.260" }
+      ]
+    },
+    {
+      "code": "A.4.7.1.11",
+      "category": "Pekerjaan Pengecatan & Plafon",
+      "name": "Pengecatan 1 m2 Tembok Baru Eksterior Weather-Shield (1 Lapis Cat Dasar, 2 Lapis Cat Penutup)",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.7.1.11",
+      "aliases": ["cat tembok eksterior", "cat fasad luar weathershield", "pengecatan dinding luar"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.028" },
+        { "type": "tenaga", "resource_id": "L.05", "name": "Tukang Cat", "unit": "OH", "coefficient": "0.070" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.007" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.27", "name": "Cat Dasar (Alkali Sealer)", "unit": "kg", "coefficient": "0.120" },
+        { "type": "bahan", "resource_id": "M.29", "name": "Cat Tembok Eksterior Weather-Shield", "unit": "kg", "coefficient": "0.280" }
+      ]
+    },
+    {
+      "code": "A.4.5.1.7",
+      "category": "Pekerjaan Pengecatan & Plafon",
+      "name": "Pemasangan 1 m2 Plafon Gypsum Board 9 mm + Rangka Besi Hollow Galvalum",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.1.7",
+      "aliases": ["pasang plafon gypsum", "langit-langit gypsum rangka hollow", "plafon ruangan 9mm"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
+        { "type": "bahan", "resource_id": "M.30", "name": "Papan Gypsum 9 mm (120x240)", "unit": "lembar", "coefficient": "0.364" },
+        { "type": "bahan", "resource_id": "M.31", "name": "Besi Hollow Galvalum 40x40 / 20x40 (4m)", "unit": "batang", "coefficient": "0.950" },
+        { "type": "bahan", "resource_id": "M.32", "name": "Sekrup Gypsum & Ramset", "unit": "buah", "coefficient": "25.000" }
+      ]
+    },
+    {
+      "code": "A.4.5.1.9",
+      "category": "Pekerjaan Pengecatan & Plafon",
+      "name": "Pemasangan 1 m' List Profil Plafon Gypsum",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.1.9",
+      "aliases": ["list plafon gypsum", "lis profil langit-langit", "pasang list gypsum"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.050" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.050" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.005" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.33", "name": "List Profil Gypsum", "unit": "m'", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.26", "name": "Plamir Tembok", "unit": "kg", "coefficient": "0.150" }
+      ]
+    },
+    {
+      "code": "A.4.2.1.21",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m2 Rangka Atap Baja Ringan Profil Canal C75.75 + Reng",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.2.1.21",
+      "aliases": ["rangka atap baja ringan", "kuda-kuda baja ringan C75", "pasang baja ringan atap"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.035" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.34", "name": "Baja Ringan Canal C75.75 (6m)", "unit": "batang", "coefficient": "0.850" },
+        { "type": "bahan", "resource_id": "M.35", "name": "Reng Baja Ringan 30.45 (6m)", "unit": "batang", "coefficient": "0.750" },
+        { "type": "bahan", "resource_id": "M.36", "name": "Self Drilling Screw Baja Ringan", "unit": "buah", "coefficient": "35.000" }
+      ]
+    },
+    {
+      "code": "A.4.5.2.32",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m2 Atap Genteng Metal Berpasir",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.2.32",
+      "aliases": ["penutup atap genteng metal", "pasang genteng metal pasir", "atap rumah genteng metal"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.37", "name": "Genteng Metal Berpasir", "unit": "m2", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.36", "name": "Self Drilling Screw Baja Ringan", "unit": "buah", "coefficient": "12.000" }
+      ]
+    },
+    {
+      "code": "A.4.5.2.36",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m' Nok / Bubungan Genteng Metal",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.2.36",
+      "aliases": ["nok atap genteng metal", "bubungan atap metal", "pasang nok atas"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
+        { "type": "bahan", "resource_id": "M.38", "name": "Nok / Bubungan Genteng Metal", "unit": "m'", "coefficient": "1.100" },
+        { "type": "bahan", "resource_id": "M.36", "name": "Self Drilling Screw Baja Ringan", "unit": "buah", "coefficient": "8.000" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.21",
+      "category": "Pekerjaan Beton",
+      "name": "Pemasangan 1 m2 Bekisting untuk Sloof",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.21",
+      "aliases": ["bekisting sloof", "cetakan beton sloof", "bekisting balok sloof"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.520" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.260" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.026" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.026" },
+        { "type": "bahan", "resource_id": "M.14", "name": "Kayu Kelas III (Bekisting / Meranti)", "unit": "m3", "coefficient": "0.045" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.300" },
+        { "type": "bahan", "resource_id": "M.16", "name": "Minyak Bekisting", "unit": "liter", "coefficient": "0.100" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.35",
+      "category": "Pekerjaan Beton",
+      "name": "Pembuatan 1 m' Kolom Praktis Beton Bertulang (11x11 cm)",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.35",
+      "aliases": ["kolom praktis 11x11", "kolom pengaku dinding", "cor kolom praktis"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.180" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.006" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.009" },
+        { "type": "bahan", "resource_id": "M.14", "name": "Kayu Kelas III (Bekisting / Meranti)", "unit": "m3", "coefficient": "0.002" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.12", "name": "Besi Beton Polos / Ulir", "unit": "kg", "coefficient": "3.000" },
+        { "type": "bahan", "resource_id": "M.13", "name": "Kawat Beton (Bendrat)", "unit": "kg", "coefficient": "0.450" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "4.000" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.006" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "12.000" }
+      ]
+    },
+    {
+      "code": "A.4.1.1.36",
+      "category": "Pekerjaan Beton",
+      "name": "Pembuatan 1 m' Ring Balok Beton Bertulang (10x15 cm)",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.1.1.36",
+      "aliases": ["ring balok 10x15", "balok lintel atas dinding", "cor ring balk"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.297" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.033" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.033" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.033" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.14", "name": "Kayu Kelas III (Bekisting / Meranti)", "unit": "m3", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.020" },
+        { "type": "bahan", "resource_id": "M.12", "name": "Besi Beton Polos / Ulir", "unit": "kg", "coefficient": "3.600" },
+        { "type": "bahan", "resource_id": "M.13", "name": "Kawat Beton (Bendrat)", "unit": "kg", "coefficient": "0.050" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "5.500" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.009" },
+        { "type": "bahan", "resource_id": "M.03", "name": "Kerikil / Batu Pecah (Maks 30 mm)", "unit": "kg", "coefficient": "18.000" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.14",
+      "category": "Pekerjaan Tanah",
+      "name": "Pembuangan 1 m3 Tanah Galian Sejauh 30 Meter",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.14",
+      "aliases": ["buang tanah bekas galian", "angkut tanah keluar site", "pembuangan tanah"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.330" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "peralatan", "resource_id": "E.04", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "coefficient": "0.200" }
+      ]
+    },
+    {
+      "code": "A.4.4.2.1",
+      "category": "Pekerjaan Plesteran & Acian",
+      "name": "Pemasangan 1 m2 Plesteran Kedap Air (Trasraam) 1SP : 2PP Tebal 15 mm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.2.1",
+      "aliases": ["plesteran trasraam 1:2", "plester kedap air kamar mandi", "plester tahan lembab 1:2"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "10.224" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.020" }
+      ]
+    },
+    {
+      "code": "A.4.4.1.7",
+      "category": "Pekerjaan Dinding",
+      "name": "Pemasangan 1 m2 Dinding Bata Merah Kedap Air (Trasraam) 1/2 Batu 1SP : 2PP",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.1.7",
+      "aliases": ["bata merah trasraam 1:2", "dinding kamar mandi bata merah 1:2", "pasangan bata kedap air"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.08", "name": "Bata Merah Kelas 1", "unit": "buah", "coefficient": "70.000" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "18.950" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.038" }
+      ]
+    },
+    {
+      "code": "A.4.7.1.14",
+      "category": "Pekerjaan Pengecatan & Plafon",
+      "name": "Pengecatan 1 m2 Plafon Gypsum Baru (1 Lapis Cat Dasar, 2 Lapis Cat Penutup)",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.7.1.14",
+      "aliases": ["cat plafon gypsum", "pengecatan langit-langit", "cat plafon putih"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.020" },
+        { "type": "tenaga", "resource_id": "L.05", "name": "Tukang Cat", "unit": "OH", "coefficient": "0.063" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.0063" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.27", "name": "Cat Dasar (Alkali Sealer)", "unit": "kg", "coefficient": "0.100" },
+        { "type": "bahan", "resource_id": "M.28", "name": "Cat Tembok Interior", "unit": "kg", "coefficient": "0.240" }
+      ]
+    },
+    {
+      "code": "A.4.4.3.60",
+      "category": "Pekerjaan Lantai & Keramik",
+      "name": "Pemasangan 1 m2 Screed / Rabat Perataan Lantai 1SP : 3PP Tebal 3 cm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.3.60",
+      "aliases": ["screed lantai 3cm", "rabat lantai kerja keramik", "perataan lantai semen pasir"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.125" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.013" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "13.500" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.036" }
+      ]
+    }
+  ]
+}
