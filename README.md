@@ -46,9 +46,9 @@ cd backend
 .\.venv\Scripts\pytest -v -s
 ```
 
-## Deploy to Vercel (Fullstack — 1 URL)
+## Deploy to Vercel (Multi-Service — 1 URL)
 
-This repo is pre-configured (`vercel.json`, `api/index.py`, `requirements.txt`) to deploy **both** the React Vite frontend and the FastAPI serverless backend under a single Vercel URL:
+This repo is configured using **Vercel Services** ([vercel.json](vercel.json)) with 2 services (`backend` FastAPI + `frontend` Vite) under a single Vercel URL:
 
 1. Push `f:\Content\apps\ahsp-ai-estimator` to a GitHub repository.
 2. In **Vercel** → **Add New Project** → import the repository (leave Root Directory as `.`).
@@ -57,4 +57,4 @@ This repo is pre-configured (`vercel.json`, `api/index.py`, `requirements.txt`) 
    - `GEMINI_CHAT_MODEL` = `gemini-3.5-flash-lite`
    - `GEMINI_EMBED_MODEL` = `gemini-embedding-001`
    - `GEMINI_DECISION_MODEL` = `gemini-decision-1`
-4. Click **Deploy**. `/api/*` routes to FastAPI (`api/index.py`) and all other routes serve `frontend/dist`.
+4. Click **Deploy**. `/api/(.*)` routes to the `backend` FastAPI service and `/(.*)` routes to the `frontend` Vite service.
