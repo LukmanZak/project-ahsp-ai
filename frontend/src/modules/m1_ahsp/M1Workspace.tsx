@@ -13,6 +13,7 @@ import {
   Loader2,
   MapPin,
   MessageSquareText,
+  Package,
   Plus,
   Save,
   SearchCheck,
@@ -39,6 +40,7 @@ import { AuditTraceView, CalculatorCard } from './CalculatorCard'
 import { CatalogModal } from './CatalogModal'
 import { getCategoryStyle } from './categoryMeta'
 import { RetrievalCard } from './RetrievalCard'
+import type { ActiveProjectDraft } from '../m2_rap/M2Workspace'
 
 const Preview3DModal = lazy(() => import('./Preview3DModal'))
 const HousePreviewModal = lazy(() => import('./HousePreviewModal'))
@@ -92,9 +94,11 @@ const DEMO_PRESETS = [
 
 interface M1WorkspaceProps {
   health: HealthResponse | null
+  onDraftChange?: (draft: ActiveProjectDraft | null) => void
+  onOpenModule2?: () => void
 }
 
-export function M1Workspace({ health }: M1WorkspaceProps) {
+export function M1Workspace({ health, onDraftChange, onOpenModule2 }: M1WorkspaceProps) {
   const [prompt, setPrompt] = useState(DEMO_PRESETS[0].prompt)
   const [projectId, setProjectId] = useState<string | null>(null)
   const [projectName, setProjectName] = useState('Bangun Rumah Minimalis 45')
@@ -162,6 +166,26 @@ export function M1Workspace({ health }: M1WorkspaceProps) {
       cancelled = true
     }
   }, [rows, projectName, regionId, overheadPct, ppnPct, priceOverrides])
+
+  useEffect(() => {
+    if (!onDraftChange) return
+    if (rows.length === 0) {
+      onDraftChange(null)
+      return
+    }
+    onDraftChange({
+      projectName,
+      regionId,
+      overheadPct,
+      ppnPct,
+      priceOverrides,
+      items: rows.map((r) => ({
+        ahsp_code: r.selectedHit.item.code,
+        volume: r.volume,
+        query_text: r.queryText,
+      })),
+    })
+  }, [onDraftChange, rows, projectName, regionId, overheadPct, ppnPct, priceOverrides])
 
   const runNaturalLanguage = async (text: string, targetRegion = regionId) => {
     setIsLoading(true)
@@ -903,6 +927,18 @@ export function M1Workspace({ health }: M1WorkspaceProps) {
                   Export Excel (.xlsx)
                 </button>
               </div>
+
+              {onOpenModule2 && (
+                <button
+                  type="button"
+                  onClick={onOpenModule2}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  <Package className="h-4 w-4" />
+                  Analisa RAP &amp; Rekap Material (Modul 2)
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           )}
         </section>

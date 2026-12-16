@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react'
 import { Layers, ShieldCheck } from 'lucide-react'
 import { m1Api, type HealthResponse } from './api/m1Client'
 import { M1Workspace } from './modules/m1_ahsp/M1Workspace'
+import { M2Workspace, type ActiveProjectDraft } from './modules/m2_rap/M2Workspace'
+
+type ActiveModule = 'm1' | 'm2'
 
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null)
+  const [activeModule, setActiveModule] = useState<ActiveModule>('m1')
+  const [activeDraft, setActiveDraft] = useState<ActiveProjectDraft | null>(null)
 
   useEffect(() => {
     m1Api
@@ -33,10 +38,29 @@ export default function App() {
           </div>
 
           <nav className="hidden items-center gap-1 rounded-xl bg-slate-100/90 p-1 md:flex">
-            <span className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setActiveModule('m1')}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                activeModule === 'm1'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
               Modul 1 · RAB AHSP
-            </span>
-            {['Modul 2', 'Modul 3', 'Modul 4'].map((mod) => (
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModule('m2')}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                activeModule === 'm2'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Modul 2 · RAP &amp; Belanja
+            </button>
+            {['Modul 3', 'Modul 4'].map((mod) => (
               <span
                 key={mod}
                 className="cursor-default rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400"
@@ -59,10 +83,50 @@ export default function App() {
             </span>
           </div>
         </div>
+
+        {/* Mobile Module Switcher */}
+        <div className="border-t border-slate-100 px-4 py-2 md:hidden">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveModule('m1')}
+              className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                activeModule === 'm1'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Modul 1 · RAB AHSP
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModule('m2')}
+              className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                activeModule === 'm2'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Modul 2 · RAP &amp; Belanja
+            </button>
+          </div>
+        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <M1Workspace health={health} />
+        <div className={activeModule === 'm1' ? '' : 'hidden'}>
+          <M1Workspace
+            health={health}
+            onDraftChange={setActiveDraft}
+            onOpenModule2={() => setActiveModule('m2')}
+          />
+        </div>
+        {activeModule === 'm2' && (
+          <M2Workspace
+            activeDraft={activeDraft}
+            onBackToM1={() => setActiveModule('m1')}
+          />
+        )}
       </main>
     </div>
   )
