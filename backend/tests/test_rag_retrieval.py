@@ -28,6 +28,10 @@ GOLDEN_EVAL_SET: list[tuple[str, str]] = [
     ("cat dinding eksterior weathershield", "A.4.7.1.11"),
     ("plafon gypsum 9mm rangka hollow", "A.4.5.1.7"),
     ("rangka atap baja ringan canal C75", "A.4.2.1.21"),
+    ("instalasi titik lampu kabel NYM", "A.5.1.1.1"),
+    ("pasang kloset duduk monoblok keramik", "A.5.1.1.19"),
+    ("kusen pintu jendela aluminium 4 inch", "A.4.2.1.11"),
+    ("waterproofing dak beton coating elastomer", "A.4.7.1.20"),
 ]
 
 

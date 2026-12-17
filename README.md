@@ -1,35 +1,29 @@
-# AHSP.ai — Modul 1: Hybrid RAG AHSP PUPR + Deterministic Estimator
+# AHSP.ai — Platform Estimasi RAB, RAP/PO & Kurva-S Deterministik
 
 > **Core Engineering Thesis:** *Never let an LLM guess construction numbers.*
-> AI/RAG is strictly scoped to natural-language intent parsing and **Permen PUPR AHSP** coefficient retrieval, while **100% of monetary arithmetic** is computed deterministically via Python `decimal.Decimal` — fully unit-tested and exportable as a **formula-live Excel (`.xlsx`) RAB**.
+> AI/RAG is strictly scoped to natural-language intent parsing and **Permen PUPR AHSP** coefficient retrieval, while **100% of monetary, procurement, and schedule arithmetic** is computed deterministically via Python `decimal.Decimal` — fully unit-tested and exportable as **formula-live Excel (`.xlsx`)** and **ready-to-send PDF**.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    UI["React + TS Split-Screen UI"] --> API["FastAPI /api/v1/m1"]
-    API --> Parser["Intent Parser (Gemini Structured Output / Offline Fallback)"]
+    UI["Clean Alder-Inspired React + 3D Hero UI"] --> API["FastAPI /api/v1/m1 · m2 · m3"]
+    API --> Parser["Intent Parser & BoQ (.xlsx/.csv) Importer"]
     Parser --> RAG["Hybrid RAG: BM25 + Vector + RRF (k=60)"]
-    KB[("SQLite + 48 Curated AHSP PUPR + HSD")] --> RAG
+    KB[("SQLite + 66 Curated AHSP PUPR + 74 HSD + 16 Wilayah IKK")] --> RAG
     RAG -->|"Cited Coefficients + Scores"| Calc["Python Decimal Engine (ROUND_HALF_UP)"]
-    Calc --> Trace["Audit Trail + JSON Trace"]
-    Calc --> Excel["openpyxl 3-Sheet Live-Formula .xlsx"]
+    Calc --> M1["Modul 1: RAB, Komparasi Skenario, PDF Penawaran & Excel"]
+    Calc --> M2["Modul 2: RAP/PO Satuan Toko, Waste, PDF PO & Excel"]
+    Calc --> M3["Modul 3: Gantt, Kurva-S 100%, Termin & Cashflow Excel"]
 ```
 
-## Key Engineering Highlights (Modul 1)
+## Key Engineering Highlights
 
-- **Hybrid RAG with Transparent Scoring:** Combines construction-aware **BM25** (preserving codes like `A.4.1.1.8`, mixes `1:4`, concrete grades `K-250`) + **Semantic Vector Cosine** (Gemini `gemini-embedding-001` with local `.npz` cache, or zero-key TF-IDF n-gram fallback) fused via **Reciprocal Rank Fusion (RRF)**.
-- **Automated RAG Evaluation Benchmark (`pytest`):** Evaluated on 16 realistic Indonesian QS queries (`Recall@1 = 1.000`, `Recall@3 = 1.000`, `MRR = 1.000`).
-- **Zero-LLM-Math Deterministic Engine:** Uses `decimal.Decimal(ROUND_HALF_UP)` with inline Regional HSD overrides, configurable Overhead/Profit & PPN, and bit-for-bit repeatability tests.
-- **Formula-Live Excel Export (`.xlsx`):** Generates 3 interlinked sheets (`Rekapitulasi_RAB` → `Analisa_AHS` → `Daftar_HSD`) where editing a single material price in Excel automatically recalculates the entire RAB.
-- **Modular Foundation:** Isolated `/api/v1/m1` and `/api/v1/m2` backend routers and React workspace shell ready to host **Modul 3 and 4**.
-
-## Key Engineering Highlights (Modul 2 — Rekap Material, Tenaga & RAP/PO)
-
-- **Resource Aggregation & Traceability:** Aggregates every material (`bahan`), labor (`tenaga`), and equipment (`peralatan`) component across all Modul 1 RAB items using exact `decimal.Decimal` arithmetic (`/api/v1/m2/analyze`), with expandable per-work-item contribution sources.
-- **Market Unit Conversion & Waste Factor:** Applies configurable material waste (`default_material_waste_pct` + per-resource overrides) and rounds up (`ROUND_CEILING`) to real Indonesian construction procurement units (e.g., `sak` 40/50 kg for cement, `lonjor` 12 m for Ø8/Ø10/Ø12 rebar, `dus` 1.44 m² for 60×60 granite, `m³ hebel`, and 8-hour equipment rental days).
-- **RAB vs RAP Margin & Workforce Sizing:** Compares contract RAB (excl. PPN) against net & whole-pack RAP expenditure, supports global negotiation discount and per-item supplier price overrides, and sizes daily worker headcounts for a target duration.
-- **Live-Formula RAP/PO Excel Export (`.xlsx`):** Generates 3 interlinked sheets (`Ringkasan_RAP_vs_RAB` → `Daftar_Belanja_Material` → `Rekap_Tenaga_Alat`) with `ROUNDUP`, `ROUND`, `SUM`, and editable yellow inputs (`/api/v1/m2/export-xlsx`).
+- **Modul 1 — Hybrid RAG AHSP, BoQ Import & Value Engineering:** Combines construction-aware **BM25** + **Semantic Vector Cosine** fused via **RRF** across **66 AHSP PUPR items** (including MEP Elektrikal, Plumbing/Sanitair, Pintu/Jendela, and Eksterior/Waterproofing) and **16 regional IKK presets**. Supports `.xlsx`/`.csv` BoQ import, side-by-side Scenario Comparison, PDF Client Quotation (`/api/v1/m1/export-pdf`), `.ahsp.json` project portability, and 3-sheet live-formula Excel export.
+- **Automated RAG Evaluation Benchmark (`pytest`):** Evaluated on 20 realistic Indonesian QS queries (`Recall@1 = 1.000`, `Recall@3 = 1.000`, `MRR = 1.000`) plus strict Tier-1/Tier-2 out-of-domain abstention.
+- **Modul 2 — Rekap Material, Tenaga & RAP/PO:** Aggregates all 74 HSD resources across RAB items, applies waste factors and `ROUND_CEILING` market packaging (`sak`, `lonjor`, `dus`, `roll`, `pail`, `batang`), computes RAB vs RAP margins, and exports 3-sheet live-formula Excel plus A4 Purchase Order PDF (`/api/v1/m2/export-pdf`).
+- **Modul 3 — Jadwal Kerja (Gantt), Kurva-S & Proyeksi Cashflow:** Maps work items into 10 sequential construction stages, guarantees exact `100.00%` `Decimal` S-curve weights, models material lead-time outflows vs contractor termin inflows, computes minimum Working Capital Needed, and exports 2-sheet live-formula Excel with an embedded Kurva-S chart (`/api/v1/m3/export-xlsx`).
+- **Interactive 3D Overview Hero & Studio:** Clean white architectural UI featuring an embedded interactive Three.js 3D house model synchronized directly with the active RAB items.
 
 ## Quick Start (Windows PowerShell)
 

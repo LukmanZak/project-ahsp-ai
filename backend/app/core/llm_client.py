@@ -64,7 +64,7 @@ class LLMClient:
                     "Ekstrak daftar item pekerjaan beserta volume dan satuannya dari kalimat user. "
                     "ATURAN MUTLAK: JANGAN pernah menghitung harga, menebak koefisien, atau mengeluarkan total biaya. "
                     "Kembalikan HANYA JSON array valid dengan format: "
-                    '[{"work_query": "<nama/deskripsi pekerjaan>", "volume": <angka desimal>, "unit": "<m3|m2|m\'|kg|null>"}]. '
+                    '[{"work_query": "<nama/deskripsi pekerjaan>", "volume": <angka desimal>, "unit": "<m3|m2|m\'|kg|buah|titik|unit|set|null>"}]. '
                     "Jika user tidak menyebut volume, isi volume dengan 1.0."
                 )
                 resp = self._client.models.generate_content(
@@ -181,11 +181,11 @@ class LLMClient:
         raw_parts = re.split(r"\s*(?:\n|;|\+|\bdan\b|\bserta\b)\s*", cleaned, flags=re.IGNORECASE)
         items: list[dict[str, Any]] = []
 
-        # Unit patterns: m3, m2, m', meter lari, kg, bh, buah
+        # Unit patterns: m3, m2, m', meter lari, kg, bh, buah, titik, unit, set, ls
         qty_pattern = re.compile(
-            r"(?:(?:sebanyak|seluas|sepanjang|volume|vol\.?|luas|berat)\s*)?"
+            r"(?:(?:sebanyak|seluas|sepanjang|volume|vol\.?|luas|berat|jumlah)\s*)?"
             r"(\d+(?:[.,]\d+)?)\s*"
-            r"(m3|m³|kubik|m2|m²|meter\s+persegi|m'|m1|ml|meter\s+lari|kg|kilogram|bh|buah)\b",
+            r"(m3|m³|kubik|m2|m²|meter\s+persegi|m'|m1|ml|meter\s+lari|kg|kilogram|bh|buah|titik|unit|set|ls)\b",
             flags=re.IGNORECASE,
         )
 
@@ -204,6 +204,10 @@ class LLMClient:
             "kilogram": "kg",
             "bh": "buah",
             "buah": "buah",
+            "titik": "titik",
+            "unit": "unit",
+            "set": "set",
+            "ls": "ls",
         }
 
         for part in raw_parts:

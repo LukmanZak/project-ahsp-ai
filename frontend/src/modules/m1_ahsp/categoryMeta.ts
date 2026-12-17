@@ -2,12 +2,16 @@ import {
   Box,
   BrickWall,
   ClipboardList,
+  DoorOpen,
+  Droplets,
   Home,
   Landmark,
   LayoutGrid,
   Mountain,
   PaintRoller,
   Sparkles,
+  Trees,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -21,28 +25,40 @@ export interface CategoryStyle {
 export function getCategoryStyle(category: string): CategoryStyle {
   const c = category.toLowerCase()
   if (c.includes('beton')) {
-    return { icon: Box, bg: 'bg-blue-50', text: 'text-blue-600', shortLabel: 'Beton' }
+    return { icon: Box, bg: 'bg-blue-50', text: 'text-[#2563EB]', shortLabel: 'Beton' }
   }
   if (c.includes('dinding')) {
-    return { icon: BrickWall, bg: 'bg-orange-50', text: 'text-orange-600', shortLabel: 'Dinding' }
+    return { icon: BrickWall, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Dinding' }
   }
   if (c.includes('plester') || c.includes('acian')) {
-    return { icon: Sparkles, bg: 'bg-amber-50', text: 'text-amber-600', shortLabel: 'Plester' }
+    return { icon: Sparkles, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Plester' }
   }
   if (c.includes('tanah')) {
-    return { icon: Mountain, bg: 'bg-stone-100', text: 'text-stone-600', shortLabel: 'Tanah' }
+    return { icon: Mountain, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Tanah' }
   }
   if (c.includes('pondasi')) {
-    return { icon: Landmark, bg: 'bg-slate-100', text: 'text-slate-700', shortLabel: 'Pondasi' }
+    return { icon: Landmark, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Pondasi' }
   }
   if (c.includes('lantai') || c.includes('keramik')) {
-    return { icon: LayoutGrid, bg: 'bg-teal-50', text: 'text-teal-600', shortLabel: 'Lantai' }
+    return { icon: LayoutGrid, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Lantai' }
   }
   if (c.includes('cat') || c.includes('plafon')) {
-    return { icon: PaintRoller, bg: 'bg-violet-50', text: 'text-violet-600', shortLabel: 'Finishing' }
+    return { icon: PaintRoller, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Finishing' }
   }
   if (c.includes('atap')) {
-    return { icon: Home, bg: 'bg-sky-50', text: 'text-sky-600', shortLabel: 'Atap' }
+    return { icon: Home, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Atap' }
   }
-  return { icon: ClipboardList, bg: 'bg-slate-100', text: 'text-slate-600', shortLabel: 'Persiapan' }
+  if (c.includes('pintu') || c.includes('jendela')) {
+    return { icon: DoorOpen, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Pintu & Jendela' }
+  }
+  if (c.includes('elektrikal')) {
+    return { icon: Zap, bg: 'bg-blue-50', text: 'text-[#2563EB]', shortLabel: 'Elektrikal' }
+  }
+  if (c.includes('plumbing') || c.includes('sanitair')) {
+    return { icon: Droplets, bg: 'bg-blue-50', text: 'text-[#2563EB]', shortLabel: 'Plumbing' }
+  }
+  if (c.includes('eksterior') || c.includes('waterproofing')) {
+    return { icon: Trees, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Eksterior' }
+  }
+  return { icon: ClipboardList, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Persiapan' }
 }

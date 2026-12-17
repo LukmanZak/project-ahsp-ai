@@ -241,3 +241,81 @@ class SavedProjectRecord(BaseModel):
     grand_total: Decimal
     created_at: str
     updated_at: str
+
+
+class RABProposalPDFRequest(BatchCalculationRequest):
+    company_name: str = Field(default="PT Konstruksi Presisi Nusantara", max_length=120)
+    client_name: str = Field(default="Pemilik Proyek", max_length=120)
+    valid_days: int = Field(default=14, ge=1, le=365)
+    notes: str = Field(default="", max_length=1500)
+
+
+class BoQImportRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    content_base64: str = Field(..., min_length=4)
+    region_id: str = Field(default="dki_jakarta")
+    overhead_pct: Decimal = Field(default=Decimal("10.0"), ge=Decimal("0"), le=Decimal("50"))
+    ppn_pct: Decimal = Field(default=Decimal("11.0"), ge=Decimal("0"), le=Decimal("25"))
+    price_overrides: dict[str, Decimal] = Field(default_factory=dict)
+
+
+class BoQImportResponse(NaturalLanguageEstimateResponse):
+    filename: str
+    rows_read: int
+    matched_count: int
+    rejected_count: int
+
+
+class ScenarioInput(BatchCalculationRequest):
+    label: str = Field(default="Skenario A", min_length=1, max_length=80)
+
+
+class ScenarioCompareRequest(BaseModel):
+    scenario_a: ScenarioInput
+    scenario_b: ScenarioInput
+
+
+class CategoryDiff(BaseModel):
+    category: str
+    cost_a: Decimal
+    cost_b: Decimal
+    delta: Decimal
+    delta_pct: Decimal
+
+
+class ScenarioCompareResponse(BaseModel):
+    label_a: str
+    label_b: str
+    batch_a: BatchCalculationResponse
+    batch_b: BatchCalculationResponse
+    delta_before_tax: Decimal
+    delta_grand_total: Decimal
+    delta_pct: Decimal
+    cheaper_scenario: str
+    category_diffs: list[CategoryDiff]
+    engine_metadata: EngineMetadata = Field(default_factory=EngineMetadata)
+
+
+class ActiveWorkItem(BaseModel):
+    ahsp_code: str
+    volume: Decimal = Field(gt=Decimal("0"))
+    query_text: str = ""
+
+
+class ChatEstimateRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    region_id: str = Field(default="dki_jakarta")
+    overhead_pct: Decimal = Field(default=Decimal("10.0"), ge=Decimal("0"), le=Decimal("50"))
+    ppn_pct: Decimal = Field(default=Decimal("11.0"), ge=Decimal("0"), le=Decimal("25"))
+    price_overrides: dict[str, Decimal] = Field(default_factory=dict)
+    current_items: list[ActiveWorkItem] = Field(default_factory=list)
+    mode: Literal["auto", "replace", "append"] = "auto"
+
+
+class AgentTraceStep(BaseModel):
+    step: Literal["thinking", "vfs", "rag", "guardrail", "calc"]
+    title: str
+    detail: str
+    path: str | None = None
+    status: Literal["done", "warn"] = "done"
+    ms: int = 0

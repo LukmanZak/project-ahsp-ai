@@ -18,11 +18,20 @@ from app.core.config import settings
 # Indeks Kemahalan Konstruksi (IKK) referensi BPS / PUPR relatif terhadap DKI Jakarta = 1.00
 REGIONAL_PRESETS: list[dict[str, Any]] = [
     {"region_id": "dki_jakarta", "name": "DKI Jakarta (Baseline)", "ikk_multiplier": "1.00", "notes": "Referensi baseline 1.00x"},
+    {"region_id": "banten", "name": "Banten / Tangerang", "ikk_multiplier": "0.97", "notes": "IKK ~0.97x relatif Jakarta"},
     {"region_id": "jawa_barat", "name": "Jawa Barat / Bandung", "ikk_multiplier": "0.93", "notes": "IKK ~0.93x relatif Jakarta"},
-    {"region_id": "jawa_tengah", "name": "Jawa Tengah / DIY", "ikk_multiplier": "0.86", "notes": "IKK ~0.86x relatif Jakarta"},
+    {"region_id": "jawa_tengah", "name": "Jawa Tengah / Semarang", "ikk_multiplier": "0.86", "notes": "IKK ~0.86x relatif Jakarta"},
+    {"region_id": "di_yogyakarta", "name": "DI Yogyakarta", "ikk_multiplier": "0.87", "notes": "IKK ~0.87x relatif Jakarta"},
     {"region_id": "jawa_timur", "name": "Jawa Timur / Surabaya", "ikk_multiplier": "0.94", "notes": "IKK ~0.94x relatif Jakarta"},
     {"region_id": "bali", "name": "Bali / Denpasar", "ikk_multiplier": "1.03", "notes": "IKK ~1.03x relatif Jakarta"},
+    {"region_id": "ntb_lombok", "name": "NTB / Mataram & Lombok", "ikk_multiplier": "0.99", "notes": "IKK ~0.99x relatif Jakarta"},
+    {"region_id": "sumatera_utara", "name": "Sumatera Utara / Medan", "ikk_multiplier": "0.96", "notes": "IKK ~0.96x relatif Jakarta"},
+    {"region_id": "sumatera_barat", "name": "Sumatera Barat / Padang", "ikk_multiplier": "0.95", "notes": "IKK ~0.95x relatif Jakarta"},
+    {"region_id": "sumatera_selatan", "name": "Sumatera Selatan / Palembang", "ikk_multiplier": "0.96", "notes": "IKK ~0.96x relatif Jakarta"},
+    {"region_id": "riau_batam", "name": "Kep. Riau / Batam", "ikk_multiplier": "1.06", "notes": "IKK ~1.06x relatif Jakarta"},
+    {"region_id": "kalimantan_selatan", "name": "Kalimantan Selatan / Banjarmasin", "ikk_multiplier": "1.04", "notes": "IKK ~1.04x relatif Jakarta"},
     {"region_id": "kalimantan_ikn", "name": "Kalimantan Timur / IKN", "ikk_multiplier": "1.18", "notes": "IKK ~1.18x relatif Jakarta"},
+    {"region_id": "sulawesi_selatan", "name": "Sulawesi Selatan / Makassar", "ikk_multiplier": "0.98", "notes": "IKK ~0.98x relatif Jakarta"},
     {"region_id": "papua", "name": "Papua / Jayapura", "ikk_multiplier": "1.42", "notes": "IKK ~1.42x relatif Jakarta"},
 ]
 

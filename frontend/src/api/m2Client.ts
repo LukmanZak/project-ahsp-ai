@@ -120,6 +120,13 @@ export interface M2HealthResponse {
   llm_math_used: boolean
 }
 
+export interface POPDFRequest extends RAPAnalysisRequest {
+  company_name: string
+  supplier_name: string
+  delivery_address: string
+  notes: string
+}
+
 const BASE = '/api/v1/m2'
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
@@ -158,6 +165,29 @@ export const m2Api = {
     const disposition = res.headers.get('Content-Disposition') || ''
     const match = disposition.match(/filename="?([^"]+)"?/)
     const filename = match ? match[1] : 'RAP_PO_Deterministic.xlsx'
+
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+  },
+  exportPdf: async (payload: POPDFRequest): Promise<void> => {
+    const res = await fetch(`${BASE}/export-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) {
+      throw new Error(`Gagal export PDF PO (HTTP ${res.status})`)
+    }
+    const blob = await res.blob()
+    const disposition = res.headers.get('Content-Disposition') || ''
+    const match = disposition.match(/filename="?([^"]+)"?/)
+    const filename = match ? match[1] : 'PO_Material_AHSP.pdf'
 
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')

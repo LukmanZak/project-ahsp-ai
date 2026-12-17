@@ -49,6 +49,7 @@ STOPWORDS = {
     "pembuatan",
     "pemasangan",
     "pasang",
+    "instalasi",
     "buat",
     "1",
 }
@@ -57,6 +58,8 @@ STOPWORDS = {
 def tokenize_construction(text: str) -> list[str]:
     """Domain-aware tokenizer preserving AHSP codes (A.4.1.1.8), mixes (1:4), and grades (K-250)."""
     lowered = text.lower()
+    # Normalize Indonesian decimal commas (e.g. "3x2,5" -> "3x2.5") so fractions don't split into stray digits
+    lowered = re.sub(r"(\d),(\d)", r"\1.\2", lowered)
     # Normalize mortar mix ratios like "1sp : 4pp" -> "1:4"
     lowered = re.sub(r"\b(\d+)\s*sp\s*:\s*(\d+)\s*pp\b", r"\1:\2 \1sp:\2pp", lowered)
     # Normalize "1 : 4" -> "1:4"
@@ -68,9 +71,9 @@ def tokenize_construction(text: str) -> list[str]:
     # Normalize "10 cm" / "15 mm" -> also compact form
     lowered = re.sub(r"\b(\d+)\s*(cm|mm|m)\b", r"\1\2 \1 \2", lowered)
 
-    # Extract AHSP codes, ratios, dimensions (60x60), fractions (1/2), and words
+    # Extract AHSP codes, ratios, dimensions (60x60 / 3x2.5), fractions (1/2), and words
     raw_tokens = re.findall(
-        r"[a-z]\.\d+(?:\.\d+)+|\d+:\d+|\d+x\d+|\d+/\d+|k-\d+|[a-z0-9']+",
+        r"[a-z]\.\d+(?:\.\d+)+|\d+:\d+|\d+x\d+(?:\.\d+)?|\d+/\d+|k-\d+|[a-z0-9']+",
         lowered,
     )
     tokens: list[str] = []
@@ -365,12 +368,15 @@ class HybridRAGEngine:
             )
 
         # Tier 1B: Deterministic Out-of-Domain Rejection
-        vec_reject_max = 0.52 if is_dense else 0.22
-        if (
-            ev.exact_code_boost == 0
-            and ev.token_coverage <= 0.25
-            and ev.bm25_raw_score < 3.0
-            and ev.vector_score < vec_reject_max
+        vec_reject_max = 0.52 if is_dense else 0.23
+        non_numeric_matches = [t for t in ev.matched_tokens if not t.isdigit()]
+        if ev.exact_code_boost == 0 and (
+            (len(non_numeric_matches) == 0 and ev.vector_score < vec_pass_min)
+            or (
+                ev.token_coverage <= 0.25
+                and ev.vector_score < vec_reject_max
+                and (ev.bm25_raw_score < 3.0 or len(non_numeric_matches) <= 1)
+            )
         ):
             return (
                 None,
@@ -380,7 +386,7 @@ class HybridRAGEngine:
                     tier="tier1_deterministic_reject",
                     model_used="deterministic_gate",
                     reason=(
-                        f"Ditolak Tier-1 Gate (di luar cakupan 48 item AHSP PUPR: "
+                        f"Ditolak Tier-1 Gate (di luar cakupan {len(self.items)} item AHSP PUPR: "
                         f"cakupan token {int(ev.token_coverage * 100)}%, "
                         f"BM25={ev.bm25_raw_score:.1f}, Vector={ev.vector_score:.2f})."
                     ),

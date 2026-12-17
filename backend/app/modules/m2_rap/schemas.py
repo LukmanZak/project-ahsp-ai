@@ -145,3 +145,10 @@ class RAPAnalysisResponse(BaseModel):
     engine_metadata: EngineMetadata = Field(
         default_factory=lambda: EngineMetadata(formula_version="AHSP-PUPR-RAP-v1")
     )
+
+
+class POPDFRequest(RAPAnalysisRequest):
+    company_name: str = Field(default="PT Konstruksi Presisi Nusantara", max_length=120)
+    supplier_name: str = Field(default="TB / Supplier Bahan Bangunan", max_length=120)
+    delivery_address: str = Field(default="Lokasi Proyek", max_length=200)
+    notes: str = Field(default="", max_length=1500)

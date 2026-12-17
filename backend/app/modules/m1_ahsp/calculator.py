@@ -52,8 +52,18 @@ def check_unit_mismatch(detected_unit: str | None, standard_unit: str) -> str | 
     """Domain guardrail: warns user if prompt unit differs from AHSP PUPR standard unit."""
     if not detected_unit:
         return None
-    norm_det = detected_unit.strip().lower().replace("³", "3").replace("²", "2")
-    norm_std = standard_unit.strip().lower().replace("³", "3").replace("²", "2")
+    alias_map = {
+        "³": "3",
+        "²": "2",
+    }
+    norm_det = detected_unit.strip().lower()
+    norm_std = standard_unit.strip().lower()
+    for k, v in alias_map.items():
+        norm_det = norm_det.replace(k, v)
+        norm_std = norm_std.replace(k, v)
+    unit_canon = {"bh": "buah", "m1": "m'", "ml": "m'", "ttk": "titik"}
+    norm_det = unit_canon.get(norm_det, norm_det)
+    norm_std = unit_canon.get(norm_std, norm_std)
     if norm_det != norm_std:
         return (
             f"Perhatian satuan: input terdeteksi '{detected_unit}', "

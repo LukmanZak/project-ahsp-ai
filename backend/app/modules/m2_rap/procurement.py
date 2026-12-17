@@ -12,7 +12,7 @@ REBAR_KG_PER_BAR_12M: dict[int, Decimal] = {
     12: Decimal("10.66"),
 }
 
-# Ordered list of all 52 HSD resource IDs matching hsd_default_jakarta.json
+# Ordered list of all 74 HSD resource IDs matching hsd_default_jakarta.json
 ALL_HSD_RESOURCES: list[tuple[str, str, str]] = [
     ("L.01", "tenaga", "OH"),
     ("L.02", "tenaga", "OH"),
@@ -22,6 +22,8 @@ ALL_HSD_RESOURCES: list[tuple[str, str, str]] = [
     ("L.06", "tenaga", "OH"),
     ("L.07", "tenaga", "OH"),
     ("L.08", "tenaga", "OH"),
+    ("L.09", "tenaga", "OH"),
+    ("L.10", "tenaga", "OH"),
     ("M.01", "bahan", "kg"),
     ("M.02", "bahan", "kg"),
     ("M.03", "bahan", "kg"),
@@ -62,6 +64,26 @@ ALL_HSD_RESOURCES: list[tuple[str, str, str]] = [
     ("M.38", "bahan", "m'"),
     ("M.39", "bahan", "m3"),
     ("M.40", "bahan", "m3"),
+    ("M.41", "bahan", "m'"),
+    ("M.42", "bahan", "buah"),
+    ("M.43", "bahan", "m2"),
+    ("M.44", "bahan", "set"),
+    ("M.45", "bahan", "set"),
+    ("M.46", "bahan", "tube"),
+    ("M.47", "bahan", "m'"),
+    ("M.48", "bahan", "m'"),
+    ("M.49", "bahan", "buah"),
+    ("M.50", "bahan", "buah"),
+    ("M.51", "bahan", "set"),
+    ("M.52", "bahan", "m'"),
+    ("M.53", "bahan", "m'"),
+    ("M.54", "bahan", "unit"),
+    ("M.55", "bahan", "unit"),
+    ("M.56", "bahan", "buah"),
+    ("M.57", "bahan", "unit"),
+    ("M.58", "bahan", "m2"),
+    ("M.59", "bahan", "kg"),
+    ("M.60", "bahan", "m2"),
     ("E.01", "peralatan", "jam"),
     ("E.02", "peralatan", "jam"),
     ("E.03", "peralatan", "jam"),
@@ -261,6 +283,76 @@ def get_procurement_rule(
             market_unit="lembar",
             pack_size=Decimal("0.77"),
             conversion_note="Luas efektif genteng metal 2×4 daun ≈ 0,77 m²/lembar",
+        )
+    if rid == "M.41":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="batang (6 m)",
+            pack_size=Decimal("6"),
+            conversion_note="Profil kusen aluminium panjang standar 6 m/batang",
+        )
+    if rid in {"M.42", "M.49", "M.50", "M.56"}:
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="buah",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian eceran per unit/buah",
+        )
+    if rid in {"M.44", "M.45", "M.51"}:
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="set",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian paket 1 set lengkap",
+        )
+    if rid in {"M.54", "M.55", "M.57"}:
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="unit",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian per unit sanitair / tangki",
+        )
+    if rid == "M.46":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="tube",
+            pack_size=Decimal("1"),
+            conversion_note="Kemasan 1 tube cartridge sealant",
+        )
+    if rid == "M.47":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="roll (50 m)",
+            pack_size=Decimal("50"),
+            conversion_note="Kemasan 1 roll kabel NYM = 50 meter",
+        )
+    if rid == "M.48":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="batang (3 m)",
+            pack_size=Decimal("3"),
+            conversion_note="Panjang 1 batang pipa conduit = 3 meter",
+        )
+    if rid in {"M.52", "M.53"}:
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="batang (4 m)",
+            pack_size=Decimal("4"),
+            conversion_note="Panjang standar 1 batang pipa PVC AW = 4 meter",
+        )
+    if rid == "M.59":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="pail (20 kg)",
+            pack_size=Decimal("20"),
+            conversion_note="Kemasan pail waterproofing 20 kg",
+        )
+    if rid in {"M.43", "M.58", "M.60"}:
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="m2",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian per meter persegi terpasang",
         )
 
     if resource_type == "tenaga" or rid.startswith("L."):

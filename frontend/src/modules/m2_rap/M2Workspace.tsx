@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileSpreadsheet,
+  FileText,
   FolderOpen,
   HardHat,
   Loader2,
@@ -26,6 +27,7 @@ import {
   type RAPAnalysisResponse,
   type RAPResourceLine,
 } from '../../api/m2Client'
+import { EstimatorAgentBadge } from '../../components/EstimatorAgentBadge'
 import { formatCoef, formatIDR } from '../../utils/format'
 
 export interface ActiveProjectDraft {
@@ -40,6 +42,7 @@ export interface ActiveProjectDraft {
 interface M2WorkspaceProps {
   activeDraft: ActiveProjectDraft | null
   onBackToM1: () => void
+  onOpenModule3?: () => void
 }
 
 type M2Tab = 'material' | 'labor' | 'equipment' | 'audit'
@@ -139,11 +142,18 @@ function InlineDecimalCell({
   )
 }
 
-export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
+export function M2Workspace({ activeDraft, onBackToM1, onOpenModule3 }: M2WorkspaceProps) {
   const [sourceMode, setSourceMode] = useState<'active' | string>('active')
   const [savedProjects, setSavedProjects] = useState<SavedProjectRecord[]>([])
   const [showSourceMenu, setShowSourceMenu] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showPdfMenu, setShowPdfMenu] = useState(false)
+
+  // PDF PO metadata
+  const [poCompany, setPoCompany] = useState('PT Konstruksi Presisi Nusantara')
+  const [poSupplier, setPoSupplier] = useState('TB Sumber Makmur')
+  const [poAddress, setPoAddress] = useState('Lokasi Proyek')
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
 
   // RAP tuning parameters
   const [defaultWastePct, setDefaultWastePct] = useState(5)
@@ -266,6 +276,26 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
     }
   }
 
+  const handleExportPdf = async () => {
+    if (!requestPayload) return
+    setIsExportingPdf(true)
+    setErrorMsg(null)
+    try {
+      await m2Api.exportPdf({
+        ...requestPayload,
+        company_name: poCompany.trim() || 'PT Konstruksi Presisi Nusantara',
+        supplier_name: poSupplier.trim() || 'Supplier Bahan Bangunan',
+        delivery_address: poAddress.trim() || 'Lokasi Proyek',
+        notes: '',
+      })
+      setShowPdfMenu(false)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal export PDF PO')
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }
+
   const toggleExpand = (rid: string) => {
     setExpandedIds((prev) => ({ ...prev, [rid]: !prev[rid] }))
   }
@@ -287,24 +317,21 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
 
   if (!effectiveProject || effectiveProject.items.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-200/90 bg-white px-6 py-16 text-center shadow-xs">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-          <Package className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 text-lg font-bold text-slate-900">
-          Belum Ada Item RAB untuk Dianalisa
+      <div className="flex min-h-[64vh] flex-col items-center justify-center rounded-3xl border border-neutral-200 bg-white px-6 py-16 text-center">
+        <EstimatorAgentBadge size="md" showLabel label="Mandor" />
+        <h2 className="mt-5 text-lg font-bold text-[#0F1115]">
+          Belum ada RAB untuk dianalisa
         </h2>
-        <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
-          Susun atau pilih pekerjaan di Modul 1 terlebih dahulu untuk menghasilkan Rekap Kebutuhan
-          Material (PO), Tenaga Kerja (HOK), dan Margin RAP secara otomatis.
+        <p className="mt-1 text-xs text-neutral-500">
+          Susun pekerjaan di RAB AHSP terlebih dahulu.
         </p>
         <button
           type="button"
           onClick={onBackToM1}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0F1115] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Buat RAB di Modul 1
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Buka RAB AHSP
         </button>
       </div>
     )
@@ -315,20 +342,20 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
   const marginTone =
     marginPctNum >= 5
       ? {
-          card: 'border-emerald-200 bg-emerald-50/50',
+          card: 'border-neutral-200 bg-white',
           text: 'text-emerald-700',
-          badge: 'bg-emerald-100 text-emerald-800',
+          badge: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
         }
       : marginNum >= 0
         ? {
-            card: 'border-amber-200 bg-amber-50/50',
+            card: 'border-amber-200 bg-white',
             text: 'text-amber-700',
-            badge: 'bg-amber-100 text-amber-800',
+            badge: 'bg-amber-50 text-amber-800 border border-amber-200',
           }
         : {
-            card: 'border-rose-200 bg-rose-50/50',
+            card: 'border-rose-200 bg-white',
             text: 'text-rose-700',
-            badge: 'bg-rose-100 text-rose-800',
+            badge: 'bg-rose-50 text-rose-700 border border-rose-200',
           }
 
   const renderSourceBreakdown = (line: RAPResourceLine, colSpan: number) => (
@@ -370,28 +397,15 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
   )
 
   return (
-    <div className="space-y-6">
-      {/* Header + Breadcrumb + Action Bar */}
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+    <div className="animate-fade-up space-y-6 pb-10">
+      {/* Clean Single-Row Header */}
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <button
-              type="button"
-              onClick={onBackToM1}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              Modul 1 · RAB
-            </button>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-            <span className="font-semibold text-blue-700">Modul 2 · Rekap Material & RAP</span>
-          </div>
-          <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Rekap Kebutuhan Material, Tenaga & RAP/PO
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1115]">
+            RAP &amp; Daftar Belanja Material
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Agregasi otomatis seluruh komponen RAB, faktor waste, pembulatan kemasan toko bangunan,
-            dan proyeksi margin proyek.
+          <p className="mt-0.5 text-xs text-neutral-500">
+            Konversi satuan toko bangunan, faktor waste &amp; proyeksi margin.
           </p>
         </div>
 
@@ -406,15 +420,15 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
                 setShowSourceMenu((v) => !v)
                 setShowSettings(false)
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-[#0F1115] transition hover:border-[#0F1115]"
             >
-              <FolderOpen className="h-3.5 w-3.5 text-blue-600" />
+              <FolderOpen className="h-3.5 w-3.5 text-[#2563EB]" />
               <span className="max-w-44 truncate">
                 {sourceMode === 'active'
-                  ? `RAB Aktif: ${effectiveProject.projectName}`
+                  ? effectiveProject.projectName
                   : effectiveProject.projectName}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
             </button>
 
             {showSourceMenu && (
@@ -614,19 +628,104 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
             </button>
           )}
 
+          {/* Export PDF PO Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              disabled={!analysis}
+              onClick={() => {
+                setShowPdfMenu((v) => !v)
+                setShowSourceMenu(false)
+                setShowSettings(false)
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F1115] transition hover:border-[#0F1115] disabled:opacity-40"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
+              PDF PO
+            </button>
+
+            {showPdfMenu && (
+              <div className="absolute right-0 top-11 z-30 w-72 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#0F1115]">Detail Purchase Order</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPdfMenu(false)}
+                    className="text-neutral-400 hover:text-[#0F1115]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="space-y-2.5 text-xs">
+                  <div>
+                    <label className="text-neutral-500">Perusahaan Pemesan</label>
+                    <input
+                      type="text"
+                      value={poCompany}
+                      onChange={(e) => setPoCompany(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[#0F1115] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-500">Kepada Supplier / Toko</label>
+                    <input
+                      type="text"
+                      value={poSupplier}
+                      onChange={(e) => setPoSupplier(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[#0F1115] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-500">Alamat Kirim Proyek</label>
+                    <input
+                      type="text"
+                      value={poAddress}
+                      onChange={(e) => setPoAddress(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[#0F1115] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isExportingPdf}
+                    onClick={handleExportPdf}
+                    className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F1115] px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+                  >
+                    {isExportingPdf ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5" />
+                    )}
+                    Unduh PDF Purchase Order
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             disabled={isExporting || !analysis}
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#0F1115] px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
           >
             {isExporting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
             )}
-            Export RAP & PO (.xlsx)
+            Export RAP
           </button>
+
+          {onOpenModule3 && (
+            <button
+              type="button"
+              onClick={onOpenModule3}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F1115] transition hover:border-[#0F1115]"
+            >
+              Kurva-S
+              <ChevronRight className="h-3.5 w-3.5 text-[#2563EB]" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -717,51 +816,51 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
             )}
           </div>
 
-          <div className="mt-3 flex h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-neutral-100">
             <div
-              className="bg-blue-600 transition-all"
+              className="bg-[#2563EB] transition-all"
               style={{ width: `${analysis.cost_composition.bahan_pct}%` }}
               title={`Material: ${analysis.cost_composition.bahan_pct}%`}
             />
             <div
-              className="bg-amber-500 transition-all"
+              className="bg-[#0F1115] transition-all"
               style={{ width: `${analysis.cost_composition.tenaga_pct}%` }}
               title={`Tenaga: ${analysis.cost_composition.tenaga_pct}%`}
             />
             <div
-              className="bg-emerald-500 transition-all"
+              className="bg-neutral-400 transition-all"
               style={{ width: `${analysis.cost_composition.peralatan_pct}%` }}
               title={`Peralatan: ${analysis.cost_composition.peralatan_pct}%`}
             />
           </div>
 
           <div className="mt-3 grid gap-3 text-xs sm:grid-cols-3">
-            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 bg-neutral-50/70 px-3 py-2">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                <span className="font-medium text-slate-700">Material & Bahan</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+                <span className="font-medium text-neutral-700">Material &amp; Bahan</span>
               </div>
-              <span className="font-mono font-semibold text-slate-900">
+              <span className="font-mono font-semibold text-[#0F1115]">
                 {formatIDR(analysis.rap_bahan_order)} ({analysis.cost_composition.bahan_pct}%)
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 bg-neutral-50/70 px-3 py-2">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                <span className="font-medium text-slate-700">Upah Tenaga Kerja</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-[#0F1115]" />
+                <span className="font-medium text-neutral-700">Upah Tenaga Kerja</span>
               </div>
-              <span className="font-mono font-semibold text-slate-900">
+              <span className="font-mono font-semibold text-[#0F1115]">
                 {formatIDR(analysis.rap_tenaga_order)} ({analysis.cost_composition.tenaga_pct}%)
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 bg-neutral-50/70 px-3 py-2">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                <span className="font-medium text-slate-700">Sewa Peralatan</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-neutral-400" />
+                <span className="font-medium text-neutral-700">Sewa Peralatan</span>
               </div>
-              <span className="font-mono font-semibold text-slate-900">
+              <span className="font-mono font-semibold text-[#0F1115]">
                 {formatIDR(analysis.rap_peralatan_order)} ({analysis.cost_composition.peralatan_pct}%)
               </span>
             </div>
@@ -900,8 +999,8 @@ export function M2Workspace({ activeDraft, onBackToM1 }: M2WorkspaceProps) {
                           <td className="px-3 py-3 text-right font-mono text-slate-700">
                             {formatQty(line.qty_with_waste)} {line.base_unit}
                           </td>
-                          <td className="px-3 py-3">
-                            <span className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-xs font-bold text-blue-800">
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            <span className="inline-flex items-center whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 font-mono text-xs font-semibold text-[#2563EB]">
                               {formatPackQty(line.market_pack_qty)} {line.market_unit}
                             </span>
                             {Number(line.pack_size) > 1 && (

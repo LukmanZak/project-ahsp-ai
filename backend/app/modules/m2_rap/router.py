@@ -11,8 +11,10 @@ from app.core.config import settings
 from app.core.database import AHSPRepository
 from app.modules.m2_rap.calculator import RAPCalculator
 from app.modules.m2_rap.excel_exporter import build_rap_excel
+from app.modules.m2_rap.pdf_exporter import build_po_pdf
 from app.modules.m2_rap.procurement import list_all_procurement_rules
 from app.modules.m2_rap.schemas import (
+    POPDFRequest,
     ProcurementRule,
     RAPAnalysisRequest,
     RAPAnalysisResponse,
@@ -73,12 +75,38 @@ def export_rap_xlsx(req: RAPAnalysisRequest) -> Response:
 
     xlsx_bytes = build_rap_excel(rap)
     safe_name = "".join(
-        c if c.isalnum() or c in ("-", "_") else "_" for c in req.project_name
+        c if (c.isascii() and c.isalnum()) or c in ("-", "_") else "_" for c in req.project_name
     )[:40]
     filename = f"RAP_PO_{safe_name or 'AHSP'}_{rap.region_id}.xlsx"
 
     return Response(
         content=xlsx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/export-pdf")
+def export_rap_pdf(req: POPDFRequest) -> Response:
+    _, calc = get_m2_services()
+    try:
+        rap = calc.analyze(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    pdf_bytes = build_po_pdf(
+        rap=rap,
+        company_name=req.company_name,
+        supplier_name=req.supplier_name,
+        delivery_address=req.delivery_address,
+        notes=req.notes,
+    )
+    safe_name = "".join(
+        c if (c.isascii() and c.isalnum()) or c in ("-", "_") else "_" for c in req.project_name
+    )[:40]
+    filename = f"PO_Material_{safe_name or 'AHSP'}_{rap.region_id}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

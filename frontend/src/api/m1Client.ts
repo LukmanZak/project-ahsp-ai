@@ -191,6 +191,68 @@ export interface SavedProjectRecord {
   updated_at: string
 }
 
+export interface BoQImportResponse extends NaturalLanguageEstimateResponse {
+  filename: string
+  rows_read: number
+  matched_count: number
+  rejected_count: number
+}
+
+export interface ScenarioInput {
+  label: string
+  project_name: string
+  region_id: string
+  items: Array<{ ahsp_code: string; volume: number }>
+  overhead_pct: number
+  ppn_pct: number
+  price_overrides: Record<string, number>
+}
+
+export interface CategoryDiff {
+  category: string
+  cost_a: string
+  cost_b: string
+  delta: string
+  delta_pct: string
+}
+
+export interface ScenarioCompareResponse {
+  label_a: string
+  label_b: string
+  batch_a: BatchCalculationResponse
+  batch_b: BatchCalculationResponse
+  delta_before_tax: string
+  delta_grand_total: string
+  delta_pct: string
+  cheaper_scenario: string
+  category_diffs: CategoryDiff[]
+  engine_metadata: EngineMetadata
+}
+
+export interface AgentTraceStep {
+  step: 'thinking' | 'vfs' | 'rag' | 'guardrail' | 'calc'
+  title: string
+  detail: string
+  path?: string | null
+  status: 'done' | 'warn'
+  ms: number
+}
+
+export interface ChatStreamResult {
+  action: 'replace' | 'append' | 'swap' | 'region' | 'remove'
+  reply: string
+  region_id: string
+  region_name: string
+  parser_mode: string
+  retrieval_mode: string
+  lines: ParsedWorkLine[]
+  total_before_tax: string
+  total_ppn: string
+  grand_total: string
+  traces: AgentTraceStep[]
+  engine_metadata: EngineMetadata
+}
+
 const BASE = '/api/v1/m1'
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
@@ -268,6 +330,138 @@ export const m1Api = {
     a.click()
     a.remove()
     window.URL.revokeObjectURL(url)
+  },
+  exportPdf: async (payload: {
+    project_name: string
+    region_id: string
+    items: Array<{ ahsp_code: string; volume: number }>
+    overhead_pct: number
+    ppn_pct: number
+    price_overrides: Record<string, number>
+    company_name: string
+    client_name: string
+    valid_days: number
+    notes: string
+  }): Promise<void> => {
+    const res = await fetch(`${BASE}/export-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) {
+      throw new Error(`Gagal export PDF Penawaran (HTTP ${res.status})`)
+    }
+    const blob = await res.blob()
+    const disposition = res.headers.get('Content-Disposition') || ''
+    const match = disposition.match(/filename="?([^"]+)"?/)
+    const filename = match ? match[1] : 'Penawaran_RAB_AHSP.pdf'
+
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+  },
+  downloadBoqTemplate: async (): Promise<void> => {
+    const res = await fetch(`${BASE}/boq-template-xlsx`)
+    if (!res.ok) {
+      throw new Error(`Gagal mengunduh template BoQ (HTTP ${res.status})`)
+    }
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'Template_BoQ_AHSP.xlsx'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+  },
+  importBoq: (payload: {
+    filename: string
+    content_base64: string
+    region_id: string
+    overhead_pct: number
+    ppn_pct: number
+    price_overrides: Record<string, number>
+  }) =>
+    requestJson<BoQImportResponse>(`${BASE}/import-boq`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  compareScenarios: (payload: { scenario_a: ScenarioInput; scenario_b: ScenarioInput }) =>
+    requestJson<ScenarioCompareResponse>(`${BASE}/compare-scenarios`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  chatStream: async (
+    payload: {
+      message: string
+      region_id: string
+      overhead_pct: number
+      ppn_pct: number
+      price_overrides: Record<string, number>
+      current_items: Array<{ ahsp_code: string; volume: number; query_text: string }>
+      mode?: 'auto' | 'replace' | 'append'
+    },
+    onTrace?: (step: AgentTraceStep) => void,
+  ): Promise<ChatStreamResult> => {
+    const res = await fetch(`${BASE}/chat-stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok || !res.body) {
+      const errText = await res.text().catch(() => '')
+      throw new Error(errText || `Gagal memproses chat stream (HTTP ${res.status})`)
+    }
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder('utf-8')
+    let buffer = ''
+    let finalResult: ChatStreamResult | null = null
+
+    const dispatchBlock = (block: string) => {
+      const trimmed = block.trim()
+      if (!trimmed) return
+      let eventName = 'message'
+      const dataLines: string[] = []
+      for (const line of trimmed.split(/\r?\n/)) {
+        if (line.startsWith('event:')) {
+          eventName = line.slice(6).trim()
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trim())
+        }
+      }
+      if (dataLines.length === 0) return
+      const parsed = JSON.parse(dataLines.join('\n'))
+      if (eventName === 'trace' && onTrace) {
+        onTrace(parsed as AgentTraceStep)
+      } else if (eventName === 'result') {
+        finalResult = parsed as ChatStreamResult
+      }
+    }
+
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const blocks = buffer.split(/\r?\n\r?\n/)
+      buffer = blocks.pop() ?? ''
+      for (const blk of blocks) {
+        dispatchBlock(blk)
+      }
+    }
+    if (buffer.trim()) {
+      dispatchBlock(buffer)
+    }
+    if (!finalResult) {
+      throw new Error('Stream selesai tanpa hasil perhitungan.')
+    }
+    return finalResult
   },
   listProjects: async (): Promise<SavedProjectRecord[]> => {
     let remote: SavedProjectRecord[] = []

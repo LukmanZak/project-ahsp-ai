@@ -1,8 +1,8 @@
 {
   "metadata": {
     "source": "Permen PUPR No. 1 Tahun 2022 & Pedoman AHSP Bidang Cipta Karya (Curated MVP Subset)",
-    "version": "1.0.0",
-    "item_count": 48
+    "version": "2.0.0",
+    "item_count": 66
   },
   "items": [
     {
@@ -814,6 +814,294 @@
         { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
         { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "13.500" },
         { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.036" }
+      ]
+    },
+    {
+      "code": "A.4.2.1.11",
+      "category": "Pekerjaan Pintu & Jendela",
+      "name": "Pemasangan 1 m' Kusen Pintu/Jendela Aluminium 4\"",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.2.1.11",
+      "aliases": ["kusen aluminium 4 inch", "kusen pintu jendela aluminium", "rangka jendela aluminium"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.043" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.043" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.0043" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.0021" },
+        { "type": "bahan", "resource_id": "M.41", "name": "Profil Kusen Aluminium 4\" Powder Coating", "unit": "m'", "coefficient": "1.100" },
+        { "type": "bahan", "resource_id": "M.36", "name": "Self Drilling Screw Baja Ringan", "unit": "buah", "coefficient": "2.000" },
+        { "type": "bahan", "resource_id": "M.46", "name": "Sealant Kaca & Aluminium", "unit": "tube", "coefficient": "0.060" }
+      ]
+    },
+    {
+      "code": "A.4.6.1.1",
+      "category": "Pekerjaan Pintu & Jendela",
+      "name": "Pemasangan 1 buah Daun Pintu Engineering / HDF",
+      "unit": "buah",
+      "regulation_ref": "AHSP Cipta Karya — A.4.6.1.1",
+      "aliases": ["pasang daun pintu", "pintu kamar hdf", "daun pintu utama"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.750" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.075" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.018" },
+        { "type": "bahan", "resource_id": "M.42", "name": "Daun Pintu Engineering / HDF + Rangka", "unit": "buah", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.050" }
+      ]
+    },
+    {
+      "code": "A.4.6.2.17",
+      "category": "Pekerjaan Pintu & Jendela",
+      "name": "Pemasangan 1 m2 Kaca Polos Tebal 5 mm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.6.2.17",
+      "aliases": ["pasang kaca jendela 5mm", "kaca bening 5 mm"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.0008" },
+        { "type": "bahan", "resource_id": "M.43", "name": "Kaca Polos Tebal 5 mm", "unit": "m2", "coefficient": "1.100" },
+        { "type": "bahan", "resource_id": "M.46", "name": "Sealant Kaca & Aluminium", "unit": "tube", "coefficient": "0.050" }
+      ]
+    },
+    {
+      "code": "A.4.6.2.2",
+      "category": "Pekerjaan Pintu & Jendela",
+      "name": "Pemasangan 1 buah Kunci Tanam & Engsel Pintu",
+      "unit": "buah",
+      "regulation_ref": "AHSP Cipta Karya — A.4.6.2.2",
+      "aliases": ["pasang kunci pintu", "handle kunci engsel pintu"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.025" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.450" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.045" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.002" },
+        { "type": "bahan", "resource_id": "M.44", "name": "Kunci Tanam & Handle Pintu Set", "unit": "set", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.45", "name": "Engsel & Aksesoris Pintu/Jendela", "unit": "set", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.1",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 titik Instalasi Titik Lampu (Kabel NYM + Conduit)",
+      "unit": "titik",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.1",
+      "aliases": ["titik lampu", "instalasi listrik lampu", "wiring lampu rumah"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.025" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.47", "name": "Kabel NYM 3x2,5 mm2 SNI", "unit": "m'", "coefficient": "8.000" },
+        { "type": "bahan", "resource_id": "M.48", "name": "Pipa Conduit PVC 20 mm + Klem", "unit": "m'", "coefficient": "6.500" },
+        { "type": "bahan", "resource_id": "M.49", "name": "Saklar / Stop Kontak Inbow SNI", "unit": "buah", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.2",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 titik Instalasi Stop Kontak Inbow",
+      "unit": "titik",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.2",
+      "aliases": ["titik stop kontak", "colokan listrik inbow", "instalasi stop kontak"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.025" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.47", "name": "Kabel NYM 3x2,5 mm2 SNI", "unit": "m'", "coefficient": "10.000" },
+        { "type": "bahan", "resource_id": "M.48", "name": "Pipa Conduit PVC 20 mm + Klem", "unit": "m'", "coefficient": "8.000" },
+        { "type": "bahan", "resource_id": "M.49", "name": "Saklar / Stop Kontak Inbow SNI", "unit": "buah", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.3",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 buah Lampu LED Downlight 12W",
+      "unit": "buah",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.3",
+      "aliases": ["pasang lampu downlight", "armatur lampu led 12 watt"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.50", "name": "Lampu LED Downlight 12W + Fitting", "unit": "buah", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.4",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 unit Box MCB 4-6 Group",
+      "unit": "unit",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.4",
+      "aliases": ["pasang box mcb", "kotak mcb listrik rumah"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.500" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.050" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.51", "name": "Box MCB 4-6 Group + MCB SNI", "unit": "set", "coefficient": "1.000" },
+        { "type": "peralatan", "resource_id": "E.04", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "coefficient": "0.500" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.25",
+      "category": "Pekerjaan Plumbing & Sanitair",
+      "name": "Pemasangan 1 m' Pipa PVC AW dia. 3/4\" (Air Bersih)",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.25",
+      "aliases": ["pipa air bersih 3/4", "instalasi pipa pvc 3/4 inch"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.036" },
+        { "type": "tenaga", "resource_id": "L.10", "name": "Tukang Pipa / Plumbing", "unit": "OH", "coefficient": "0.060" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.006" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.0018" },
+        { "type": "bahan", "resource_id": "M.52", "name": "Pipa PVC AW dia. 3/4\" (Air Bersih)", "unit": "m'", "coefficient": "1.200" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.32",
+      "category": "Pekerjaan Plumbing & Sanitair",
+      "name": "Pemasangan 1 m' Pipa PVC AW dia. 4\" (Air Kotor)",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.32",
+      "aliases": ["pipa air kotor 4 inch", "pipa pembuangan wc pvc 4"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.081" },
+        { "type": "tenaga", "resource_id": "L.10", "name": "Tukang Pipa / Plumbing", "unit": "OH", "coefficient": "0.135" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.0135" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.004" },
+        { "type": "bahan", "resource_id": "M.53", "name": "Pipa PVC AW dia. 4\" (Air Kotor)", "unit": "m'", "coefficient": "1.200" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.19",
+      "category": "Pekerjaan Plumbing & Sanitair",
+      "name": "Pemasangan 1 unit Kloset Duduk Monoblok",
+      "unit": "unit",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.19",
+      "aliases": ["pasang kloset duduk", "closet duduk monoblok", "wc duduk keramik"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.500" },
+        { "type": "tenaga", "resource_id": "L.10", "name": "Tukang Pipa / Plumbing", "unit": "OH", "coefficient": "1.000" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.025" },
+        { "type": "bahan", "resource_id": "M.54", "name": "Kloset Duduk Monoblok Keramik", "unit": "unit", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "6.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.20",
+      "category": "Pekerjaan Plumbing & Sanitair",
+      "name": "Pemasangan 1 unit Wastafel Keramik + Keran",
+      "unit": "unit",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.20",
+      "aliases": ["pasang wastafel", "wastafel kamar mandi keramik"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.10", "name": "Tukang Pipa / Plumbing", "unit": "OH", "coefficient": "0.750" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.075" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.018" },
+        { "type": "bahan", "resource_id": "M.55", "name": "Wastafel Keramik + Keran & Sifon", "unit": "unit", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.46", "name": "Sealant Kaca & Aluminium", "unit": "tube", "coefficient": "0.250" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.22",
+      "category": "Pekerjaan Plumbing & Sanitair",
+      "name": "Pemasangan 1 buah Floor Drain Stainless & Keran Air",
+      "unit": "buah",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.22",
+      "aliases": ["pasang floor drain", "saringan air kamar mandi", "keran air dinding"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.050" },
+        { "type": "tenaga", "resource_id": "L.10", "name": "Tukang Pipa / Plumbing", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.56", "name": "Floor Drain Stainless + Keran Air", "unit": "buah", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.35",
+      "category": "Pekerjaan Plumbing & Sanitair",
+      "name": "Pemasangan 1 unit Bio Septic Tank Kapasitas 1.000 Liter",
+      "unit": "unit",
+      "regulation_ref": "AHSP Cipta Karya — A.5.1.1.35",
+      "aliases": ["pasang septic tank bio", "biotank 1000 liter", "septictank rumah"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "1.500" },
+        { "type": "tenaga", "resource_id": "L.10", "name": "Tukang Pipa / Plumbing", "unit": "OH", "coefficient": "0.750" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.075" },
+        { "type": "bahan", "resource_id": "M.57", "name": "Bio Septic Tank Kapasitas 1.000 Liter", "unit": "unit", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.06", "name": "Pasir Urug", "unit": "m3", "coefficient": "0.500" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "25.000" }
+      ]
+    },
+    {
+      "code": "A.4.4.3.50",
+      "category": "Pekerjaan Eksterior & Waterproofing",
+      "name": "Pemasangan 1 m2 Paving Block K-300 Tebal 6 cm",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.3.50",
+      "aliases": ["pasang paving block", "conblock carport halaman", "paving k300 6cm"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
+        { "type": "bahan", "resource_id": "M.58", "name": "Paving Block K-300 Tebal 6 cm", "unit": "m2", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.06", "name": "Pasir Urug", "unit": "m3", "coefficient": "0.060" },
+        { "type": "peralatan", "resource_id": "E.03", "name": "Sewa Stamper Kuda / Plate Compactor", "unit": "jam", "coefficient": "0.100" }
+      ]
+    },
+    {
+      "code": "A.4.7.1.20",
+      "category": "Pekerjaan Eksterior & Waterproofing",
+      "name": "Pekerjaan 1 m2 Waterproofing Coating Elastomer + Serat Fiber",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.7.1.20",
+      "aliases": ["waterproofing dak beton", "pelapis anti bocor kamar mandi", "coating anti bocor"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.05", "name": "Tukang Cat", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.59", "name": "Waterproofing Coating Elastomer", "unit": "kg", "coefficient": "1.200" },
+        { "type": "bahan", "resource_id": "M.60", "name": "Serat Fiber Penguat Waterproofing", "unit": "m2", "coefficient": "1.050" }
+      ]
+    },
+    {
+      "code": "A.2.3.1.15",
+      "category": "Pekerjaan Eksterior & Waterproofing",
+      "name": "Pembuatan 1 m' Saluran Drainase Terbuka Pasangan Bata",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.2.3.1.15",
+      "aliases": ["saluran drainase bata", "got saluran air halaman", "parit pasangan bata"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.450" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.220" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.022" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.023" },
+        { "type": "bahan", "resource_id": "M.08", "name": "Bata Merah Kelas 1", "unit": "buah", "coefficient": "45.000" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "14.500" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.042" }
+      ]
+    },
+    {
+      "code": "A.4.4.1.30",
+      "category": "Pekerjaan Eksterior & Waterproofing",
+      "name": "Pemasangan 1 m2 Dinding Roster / Krawangan Beton",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.4.1.30",
+      "aliases": ["pasang roster beton", "dinding ventilasi roster", "krawangan beton"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.300" },
+        { "type": "tenaga", "resource_id": "L.02", "name": "Tukang Batu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.015" },
+        { "type": "bahan", "resource_id": "M.11", "name": "Batako Press 40x20x10 cm", "unit": "buah", "coefficient": "18.000" },
+        { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "9.500" },
+        { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.028" }
       ]
     }
   ]

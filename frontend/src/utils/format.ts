@@ -1,11 +1,12 @@
 export function formatIDR(value: string | number): string {
   const num = typeof value === 'string' ? Number(value) : value
   if (!Number.isFinite(num)) return 'Rp 0'
+  const hasFraction = Math.abs(num - Math.round(num)) > 0.004
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: hasFraction ? 2 : 0,
   }).format(num)
 }
 
