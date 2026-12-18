@@ -1,4 +1,4 @@
-import { Box, InstancedGrid } from './Model3D'
+import { Box, InspectableGroup, InstancedGrid } from './Model3D'
 import {
   getHouseLayoutMetrics,
   INTERIOR_DOOR_H,
@@ -495,66 +495,69 @@ export function GroundFloorInterior({
   return (
     <group>
       {(slab || tiled) && (
-        <Box size={[W - 0.08, 0.1, D - 0.08]} pos={[0, baseY, 0]} color="#b3b0a8" />
+        <InspectableGroup id="struktur">
+          <Box size={[W - 0.08, 0.1, D - 0.08]} pos={[0, baseY, 0]} color="#b3b0a8" />
+        </InspectableGroup>
       )}
 
-      {/* Teras Belakang recessed stone floor */}
+      {/* Teras Belakang recessed stone floor & Interior floor finish */}
       {tiled && (
-        <Box
-          size={[m.backTerrace.w - 0.08, 0.035, m.backTerrace.d - 0.04]}
-          pos={[m.backTerrace.x, baseY + 0.02, m.backTerrace.zCenter]}
-          color="#a8a29e"
-          rough={0.82}
-        />
+        <InspectableGroup id="lantai">
+          <Box
+            size={[m.backTerrace.w - 0.08, 0.035, m.backTerrace.d - 0.04]}
+            pos={[m.backTerrace.x, baseY + 0.02, m.backTerrace.zCenter]}
+            color="#a8a29e"
+            rough={0.82}
+          />
+          {[
+            {
+              w: m.halfW - 0.1 - m.rightRoomX,
+              d: D - 0.2,
+              cx: (m.rightRoomX + m.halfW - 0.1) / 2,
+              cz: 0,
+            },
+            {
+              w: m.rightRoomX - (-m.halfW + 0.1),
+              d: m.halfD - 0.1 - m.zBackTerraceFront,
+              cx: (-m.halfW + 0.1 + m.rightRoomX) / 2,
+              cz: (m.zBackTerraceFront + m.halfD - 0.1) / 2,
+            },
+          ].map((area, idx) =>
+            floorTile ? (
+              <group key={`gt-${idx}`} position={[area.cx, baseY + 0.05, area.cz]}>
+                <InstancedGrid
+                  w={area.w}
+                  h={area.d}
+                  cell={floorTile}
+                  thick={0.03}
+                  plane="xz"
+                  color={floorColor}
+                  jitter={0.02}
+                />
+              </group>
+            ) : (
+              <Box key={`gt-${idx}`} size={[area.w, 0.03, area.d]} pos={[area.cx, baseY + 0.065, area.cz]} color="#d6d3cd" />
+            ),
+          )}
+        </InspectableGroup>
       )}
-
-      {/* Interior floor finish (two clean rects leaving Teras Belakang separate) */}
-      {tiled &&
-        [
-          {
-            w: m.halfW - 0.1 - m.rightRoomX,
-            d: D - 0.2,
-            cx: (m.rightRoomX + m.halfW - 0.1) / 2,
-            cz: 0,
-          },
-          {
-            w: m.rightRoomX - (-m.halfW + 0.1),
-            d: m.halfD - 0.1 - m.zBackTerraceFront,
-            cx: (-m.halfW + 0.1 + m.rightRoomX) / 2,
-            cz: (m.zBackTerraceFront + m.halfD - 0.1) / 2,
-          },
-        ].map((area, idx) =>
-          floorTile ? (
-            <group key={`gt-${idx}`} position={[area.cx, baseY + 0.05, area.cz]}>
-              <InstancedGrid
-                w={area.w}
-                h={area.d}
-                cell={floorTile}
-                thick={0.03}
-                plane="xz"
-                color={floorColor}
-                jitter={0.02}
-              />
-            </group>
-          ) : (
-            <Box key={`gt-${idx}`} size={[area.w, 0.03, area.d]} pos={[area.cx, baseY + 0.065, area.cz]} color="#d6d3cd" />
-          ),
-        )}
 
       {tiled && hasWalls && (
         <group>
           {/* 1) Enclosed Kamar Tidur 1 (Front-Left — spacious entryway, bed tucked front-left corner) */}
-          <SolidPartitionX x0={-m.halfW + 0.06} x1={m.leftRoomX} z={m.zBed1Back} fy={fy} wallH={wallH} />
-          <InteriorDoorWallZ
-            x={m.leftRoomX}
-            z0={m.zBed1Back}
-            z1={m.halfD - 0.06}
-            doorZ={m.bed1DoorZ}
-            fy={fy}
-            wallH={wallH}
-            swingDir={-1}
-            hingeSide="z0"
-          />
+          <InspectableGroup id="dinding">
+            <SolidPartitionX x0={-m.halfW + 0.06} x1={m.leftRoomX} z={m.zBed1Back} fy={fy} wallH={wallH} />
+            <InteriorDoorWallZ
+              x={m.leftRoomX}
+              z0={m.zBed1Back}
+              z1={m.halfD - 0.06}
+              doorZ={m.bed1DoorZ}
+              fy={fy}
+              wallH={wallH}
+              swingDir={-1}
+              hingeSide="z0"
+            />
+          </InspectableGroup>
           <BedOnly pos={[m.furniture.bed1.x, fy, m.furniture.bed1.z]} rotY={Math.PI / 2} />
           <Wardrobe pos={[m.furniture.wardrobe1.x, fy, m.furniture.wardrobe1.z]} frontFace={1} />
 
@@ -565,31 +568,35 @@ export function GroundFloorInterior({
           />
 
           {/* 3) Enclosed Kamar Mandi Lt. 1 (Mid-Right) */}
-          <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathFront} fy={fy} wallH={wallH} />
-          <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathBack} fy={fy} wallH={wallH} />
-          <InteriorDoorWallZ
-            x={m.rightRoomX}
-            z0={m.zBathBack}
-            z1={m.zBathFront}
-            doorZ={m.bathDoorZ}
-            fy={fy}
-            wallH={wallH}
-            swingDir={1}
-            hingeSide="z1"
-          />
+          <InspectableGroup id="dinding">
+            <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathFront} fy={fy} wallH={wallH} />
+            <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathBack} fy={fy} wallH={wallH} />
+            <InteriorDoorWallZ
+              x={m.rightRoomX}
+              z0={m.zBathBack}
+              z1={m.zBathFront}
+              doorZ={m.bathDoorZ}
+              fy={fy}
+              wallH={wallH}
+              swingDir={1}
+              hingeSide="z1"
+            />
+          </InspectableGroup>
           <BathroomSet x0={m.rightRoomX} x1={m.halfW} z0={m.zBathBack} z1={m.zBathFront} fy={fy} />
 
           {/* 4) Enclosed Kamar Tidur 2 (Back-Right — clear doorway, bed tucked far back-right corner) */}
-          <InteriorDoorWallZ
-            x={m.rightRoomX}
-            z0={-m.halfD + 0.06}
-            z1={m.zBathBack}
-            doorZ={m.bed2DoorZ}
-            fy={fy}
-            wallH={wallH}
-            swingDir={1}
-            hingeSide="z1"
-          />
+          <InspectableGroup id="dinding">
+            <InteriorDoorWallZ
+              x={m.rightRoomX}
+              z0={-m.halfD + 0.06}
+              z1={m.zBathBack}
+              doorZ={m.bed2DoorZ}
+              fy={fy}
+              wallH={wallH}
+              swingDir={1}
+              hingeSide="z1"
+            />
+          </InspectableGroup>
           <BedOnly pos={[m.furniture.bed2.x, fy, m.furniture.bed2.z]} rotY={-Math.PI / 2} />
           <Wardrobe pos={[m.furniture.wardrobe2.x, fy, m.furniture.wardrobe2.z]} frontFace={-1} />
 
@@ -648,56 +655,57 @@ export function UpperFloorInterior({
 
   return (
     <group>
-      {/* Floor 2 concrete slab with real stairwell opening */}
-      {slabRects.map((r, i) => (
+      {/* Floor 2 & Front Balcony concrete slab with real stairwell opening */}
+      <InspectableGroup id="struktur">
+        {slabRects.map((r, i) => (
+          <Box
+            key={`s2-${i}`}
+            size={[r.x1 - r.x0, slabH, r.z1 - r.z0]}
+            pos={[(r.x0 + r.x1) / 2, slabY + slabH / 2, (r.z0 + r.z1) / 2]}
+            color="#cbd5e1"
+            rough={0.7}
+          />
+        ))}
         <Box
-          key={`s2-${i}`}
-          size={[r.x1 - r.x0, slabH, r.z1 - r.z0]}
-          pos={[(r.x0 + r.x1) / 2, slabY + slabH / 2, (r.z0 + r.z1) / 2]}
+          size={[m.porch.w + 0.08, slabH, m.porch.d + 0.08]}
+          pos={[m.porch.x, slabY + slabH / 2, m.halfD + m.porch.d / 2]}
           color="#cbd5e1"
           rough={0.7}
         />
-      ))}
+      </InspectableGroup>
 
-      {/* Front Balcony concrete slab + tile finish directly over Teras Depan */}
-      <Box
-        size={[m.porch.w + 0.08, slabH, m.porch.d + 0.08]}
-        pos={[m.porch.x, slabY + slabH / 2, m.halfD + m.porch.d / 2]}
-        color="#cbd5e1"
-        rough={0.7}
-      />
+      {/* Floor 2 & Front Balcony tile finish */}
       {tiled && (
-        <Box
-          size={[m.porch.w, 0.03, m.porch.d]}
-          pos={[m.porch.x, fy + 0.012, m.halfD + m.porch.d / 2]}
-          color="#d9b991"
-          rough={0.75}
-        />
+        <InspectableGroup id="lantai">
+          <Box
+            size={[m.porch.w, 0.03, m.porch.d]}
+            pos={[m.porch.x, fy + 0.012, m.halfD + m.porch.d / 2]}
+            color="#d9b991"
+            rough={0.75}
+          />
+          {tileRects.map((r, i) => {
+            const rw = r.x1 - r.x0
+            const rd = r.z1 - r.z0
+            const rcx = (r.x0 + r.x1) / 2
+            const rcz = (r.z0 + r.z1) / 2
+            return floorTile ? (
+              <group key={`t2-${i}`} position={[rcx, fy - 0.01, rcz]}>
+                <InstancedGrid
+                  w={rw}
+                  h={rd}
+                  cell={floorTile}
+                  thick={0.03}
+                  plane="xz"
+                  color={floorColor}
+                  jitter={0.02}
+                />
+              </group>
+            ) : (
+              <Box key={`t2-${i}`} size={[rw, 0.03, rd]} pos={[rcx, fy + 0.015, rcz]} color="#dfd8cc" />
+            )
+          })}
+        </InspectableGroup>
       )}
-
-      {/* Floor 2 tile finish around stairwell hole */}
-      {tiled &&
-        tileRects.map((r, i) => {
-          const rw = r.x1 - r.x0
-          const rd = r.z1 - r.z0
-          const rcx = (r.x0 + r.x1) / 2
-          const rcz = (r.z0 + r.z1) / 2
-          return floorTile ? (
-            <group key={`t2-${i}`} position={[rcx, fy - 0.01, rcz]}>
-              <InstancedGrid
-                w={rw}
-                h={rd}
-                cell={floorTile}
-                thick={0.03}
-                plane="xz"
-                color={floorColor}
-                jitter={0.02}
-              />
-            </group>
-          ) : (
-            <Box key={`t2-${i}`} size={[rw, 0.03, rd]} pos={[rcx, fy + 0.015, rcz]} color="#dfd8cc" />
-          )
-        })}
 
       {tiled && hasWalls && (
         <group>
@@ -722,17 +730,19 @@ export function UpperFloorInterior({
           </group>
 
           {/* 1) Enclosed Kamar Tidur Utama (Front-Left over KT 1) */}
-          <SolidPartitionX x0={-m.halfW + 0.06} x1={m.leftRoomX} z={m.zBed1Back} fy={fy} wallH={wallH} />
-          <InteriorDoorWallZ
-            x={m.leftRoomX}
-            z0={m.zBed1Back}
-            z1={m.halfD - 0.06}
-            doorZ={m.bed1DoorZ}
-            fy={fy}
-            wallH={wallH}
-            swingDir={-1}
-            hingeSide="z0"
-          />
+          <InspectableGroup id="dinding">
+            <SolidPartitionX x0={-m.halfW + 0.06} x1={m.leftRoomX} z={m.zBed1Back} fy={fy} wallH={wallH} />
+            <InteriorDoorWallZ
+              x={m.leftRoomX}
+              z0={m.zBed1Back}
+              z1={m.halfD - 0.06}
+              doorZ={m.bed1DoorZ}
+              fy={fy}
+              wallH={wallH}
+              swingDir={-1}
+              hingeSide="z0"
+            />
+          </InspectableGroup>
           <BedOnly pos={[m.furniture.bed1.x, fy, m.furniture.bed1.z]} rotY={Math.PI / 2} />
           <Wardrobe pos={[m.furniture.wardrobe1.x, fy, m.furniture.wardrobe1.z]} frontFace={1} />
 
@@ -743,31 +753,35 @@ export function UpperFloorInterior({
           />
 
           {/* 3) Enclosed Kamar Mandi Lt. 2 (stacked directly over KM Lt. 1) */}
-          <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathFront} fy={fy} wallH={wallH} />
-          <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathBack} fy={fy} wallH={wallH} />
-          <InteriorDoorWallZ
-            x={m.rightRoomX}
-            z0={m.zBathBack}
-            z1={m.zBathFront}
-            doorZ={m.bathDoorZ}
-            fy={fy}
-            wallH={wallH}
-            swingDir={1}
-            hingeSide="z1"
-          />
+          <InspectableGroup id="dinding">
+            <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathFront} fy={fy} wallH={wallH} />
+            <SolidPartitionX x0={m.rightRoomX} x1={m.halfW - 0.06} z={m.zBathBack} fy={fy} wallH={wallH} />
+            <InteriorDoorWallZ
+              x={m.rightRoomX}
+              z0={m.zBathBack}
+              z1={m.zBathFront}
+              doorZ={m.bathDoorZ}
+              fy={fy}
+              wallH={wallH}
+              swingDir={1}
+              hingeSide="z1"
+            />
+          </InspectableGroup>
           <BathroomSet x0={m.rightRoomX} x1={m.halfW} z0={m.zBathBack} z1={m.zBathFront} fy={fy} />
 
           {/* 4) Enclosed Kamar Tidur 3 (Back-Right over KT 2) */}
-          <InteriorDoorWallZ
-            x={m.rightRoomX}
-            z0={-m.halfD + 0.06}
-            z1={m.zBathBack}
-            doorZ={m.bed2DoorZ}
-            fy={fy}
-            wallH={wallH}
-            swingDir={1}
-            hingeSide="z1"
-          />
+          <InspectableGroup id="dinding">
+            <InteriorDoorWallZ
+              x={m.rightRoomX}
+              z0={-m.halfD + 0.06}
+              z1={m.zBathBack}
+              doorZ={m.bed2DoorZ}
+              fy={fy}
+              wallH={wallH}
+              swingDir={1}
+              hingeSide="z1"
+            />
+          </InspectableGroup>
           <BedOnly pos={[m.furniture.bed2.x, fy, m.furniture.bed2.z]} rotY={-Math.PI / 2} />
           <Wardrobe pos={[m.furniture.wardrobe2.x, fy, m.furniture.wardrobe2.z]} frontFace={-1} />
 
@@ -775,12 +789,14 @@ export function UpperFloorInterior({
           <WorkDeskSet pos={[-m.halfW + 0.95, fy, m.zBackTerraceFront + 0.38]} rotY={Math.PI} />
 
           {/* 6) Balkon Belakang stone floor finish & outdoor planter */}
-          <Box
-            size={[m.backTerrace.w - 0.14, 0.032, m.backTerrace.d - 0.1]}
-            pos={[m.backTerrace.x, fy + 0.015, m.backTerrace.zCenter]}
-            color="#d6cfc4"
-            rough={0.8}
-          />
+          <InspectableGroup id="lantai">
+            <Box
+              size={[m.backTerrace.w - 0.14, 0.032, m.backTerrace.d - 0.1]}
+              pos={[m.backTerrace.x, fy + 0.015, m.backTerrace.zCenter]}
+              color="#d6cfc4"
+              rough={0.8}
+            />
+          </InspectableGroup>
           <Box size={[0.85, 0.28, 0.34]} pos={[-m.halfW + 0.65, fy + 0.16, -m.halfD + 0.28]} color="#57534e" rough={0.85} />
 
           {/* 7) Front Balcony Lounge */}

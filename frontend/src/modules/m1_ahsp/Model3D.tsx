@@ -1,6 +1,88 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import type { ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { AHSPItem } from '../../api/m1Client'
+import type { InspectableElementId } from './costInspector'
+
+/** Enables translucent architectural X-Ray mode so MEP/plumbing pipes inside walls & floors shine cleanly */
+export const XRayContext = createContext(false)
+
+export type HighlightState = 'none' | 'hover' | 'selected'
+
+export const HighlightContext = createContext<HighlightState>('none')
+
+export interface InspectorContextValue {
+  enabled: boolean
+  mepOnly: boolean
+  selectedId: InspectableElementId | null
+  hoveredId: InspectableElementId | null
+  onHover: (id: InspectableElementId) => void
+  onUnhover: (id: InspectableElementId) => void
+  onSelect: (id: InspectableElementId) => void
+}
+
+export const InspectorContext = createContext<InspectorContextValue>({
+  enabled: false,
+  mepOnly: false,
+  selectedId: null,
+  hoveredId: null,
+  onHover: () => {},
+  onUnhover: () => {},
+  onSelect: () => {},
+})
+
+export function InspectableGroup({
+  id,
+  children,
+}: {
+  id: InspectableElementId
+  children: ReactNode
+}) {
+  const ctx = useContext(InspectorContext)
+  const parentHighlight = useContext(HighlightContext)
+
+  const isMep = id === 'plumbing' || id === 'elektrikal'
+  const isInteractable = ctx.enabled && (!ctx.mepOnly || isMep)
+
+  const highlight: HighlightState = !ctx.enabled
+    ? parentHighlight
+    : !isInteractable
+      ? 'none'
+      : ctx.selectedId === id
+        ? 'selected'
+        : ctx.hoveredId === id
+          ? 'hover'
+          : 'none'
+
+  const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+    if (!isInteractable) return
+    e.stopPropagation()
+    ctx.onHover(id)
+  }
+
+  const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
+    if (!isInteractable) return
+    e.stopPropagation()
+    ctx.onUnhover(id)
+  }
+
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    if (!isInteractable || e.delta > 6) return
+    e.stopPropagation()
+    ctx.onSelect(id)
+  }
+
+  return (
+    <group
+      userData={{ inspectId: id }}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
+      onClick={handleClick}
+    >
+      <HighlightContext.Provider value={highlight}>{children}</HighlightContext.Provider>
+    </group>
+  )
+}
 
 export type ModelKind =
   | 'slab'
@@ -274,6 +356,8 @@ interface GridProps {
 }
 
 export function InstancedGrid({ w, h, cell, thick, plane, stagger, color, jitter = 0.05, x0, width }: GridProps) {
+  const xray = useContext(XRayContext)
+  const highlight = useContext(HighlightContext)
   const ref = useRef<THREE.InstancedMesh>(null!)
   const spanW = width ?? w
   const cols = Math.max(1, Math.ceil(spanW / cell[0]))
@@ -314,19 +398,48 @@ export function InstancedGrid({ w, h, cell, thick, plane, stagger, color, jitter
     if (m.instanceColor) m.instanceColor.needsUpdate = true
   }, [rows, cols, cw, ch, thick, plane, stagger, color, jitter, startX, h])
 
+  const emissiveColor =
+    highlight === 'selected' ? '#2563eb' : highlight === 'hover' ? '#0ea5e9' : '#000000'
+  const emissiveIntensity =
+    highlight === 'selected' ? (xray ? 0.6 : 0.4) : highlight === 'hover' ? (xray ? 0.42 : 0.26) : 0
+
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, count]} castShadow receiveShadow>
+    <instancedMesh ref={ref} args={[undefined, undefined, count]} castShadow={!xray} receiveShadow={!xray}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial roughness={0.85} />
+      <meshStandardMaterial
+        key={xray ? 'xray' : 'solid'}
+        roughness={xray ? 0.3 : 0.85}
+        emissive={emissiveColor}
+        emissiveIntensity={emissiveIntensity}
+        transparent={xray}
+        opacity={xray ? 0.14 : 1}
+        depthWrite={!xray}
+      />
     </instancedMesh>
   )
 }
 
 export function Box({ size, pos, color, rough = 0.8, rot }: { size: [number, number, number]; pos: [number, number, number]; color: string; rough?: number; rot?: [number, number, number] }) {
+  const xray = useContext(XRayContext)
+  const highlight = useContext(HighlightContext)
+  const emissiveColor =
+    highlight === 'selected' ? '#2563eb' : highlight === 'hover' ? '#0ea5e9' : '#000000'
+  const emissiveIntensity =
+    highlight === 'selected' ? (xray ? 0.6 : 0.4) : highlight === 'hover' ? (xray ? 0.42 : 0.26) : 0
+
   return (
-    <mesh position={pos} rotation={rot} castShadow receiveShadow>
+    <mesh position={pos} rotation={rot} castShadow={!xray} receiveShadow={!xray}>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={rough} />
+      <meshStandardMaterial
+        key={xray ? 'xray' : 'solid'}
+        color={xray ? '#cbd5e1' : color}
+        roughness={xray ? 0.25 : rough}
+        emissive={emissiveColor}
+        emissiveIntensity={emissiveIntensity}
+        transparent={xray}
+        opacity={xray ? 0.17 : 1}
+        depthWrite={!xray}
+      />
     </mesh>
   )
 }

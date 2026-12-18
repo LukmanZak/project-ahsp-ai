@@ -1,9 +1,12 @@
-import { useMemo, useRef } from 'react'
+import { useContext, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PreviewRow } from './Preview3DModal'
-import { Box, InstancedGrid } from './Model3D'
+import { Box, HighlightContext, InspectableGroup, InspectorContext, InstancedGrid, XRayContext } from './Model3D'
+import type { InspectableElementId } from './costInspector'
 import { GroundFloorInterior, UpperFloorInterior } from './HouseInterior'
+import { PlumbingSystem3D, type PlumbingFilter } from './PlumbingSystem3D'
+import { ElectricalSystem3D, type ElectricalFilter } from './ElectricalSystem3D'
 import {
   BASE_Y,
   FLOOR1_Y,
@@ -70,6 +73,7 @@ export interface HouseConfig {
   wallColor: string
   exteriorColor: string | null
   interiorColor: string | null
+  concreteColor: string
   roofColor: string
   roofFrameOnly: boolean
   floorColor: string
@@ -85,6 +89,7 @@ export function buildConfig(rows: PreviewRow[]): HouseConfig {
   let wallColor = '#c2603d'
   let exteriorColor: string | null = null
   let interiorColor: string | null = null
+  let concreteColor = '#b9bec7'
   let plaster = false
   let floorColor = '#eae5dc'
   let floorTile: [number, number] | null = null
@@ -106,6 +111,10 @@ export function buildConfig(rows: PreviewRow[]): HouseConfig {
     }
     if (n.includes('beton') && r.item.unit.toLowerCase() === 'm3') {
       concreteVol += r.volume
+      if (n.includes('k-300')) concreteColor = '#94a3b8'
+      else if (n.includes('k-225')) concreteColor = '#b5bac2'
+      else if (n.includes('k-175')) concreteColor = '#c7cbd1'
+      else if (n.includes('k-250')) concreteColor = '#aeb5bf'
     }
     if (st === 'dinding') {
       if (n.includes('ringan') || n.includes('hebel')) wallColor = '#d4d8dc'
@@ -142,6 +151,7 @@ export function buildConfig(rows: PreviewRow[]): HouseConfig {
     wallColor,
     exteriorColor,
     interiorColor,
+    concreteColor,
     roofColor,
     roofFrameOnly: hasRoof && !hasCover,
     floorColor,
@@ -1101,12 +1111,14 @@ function Structure({
   m,
   topY,
   isTwoStory,
+  concreteColor,
 }: {
   W: number
   D: number
   m: HouseLayoutMetrics
   topY: number
   isTwoStory: boolean
+  concreteColor: string
 }) {
   const pts: Array<[number, number]> = [
     [-W / 2, D / 2],
@@ -1123,26 +1135,26 @@ function Structure({
   return (
     <group>
       {pts.map(([x, z], i) => (
-        <Box key={i} size={[0.26, topY + 0.14, 0.26]} pos={[x, (topY + 0.14) / 2, z]} color="#b9bec7" />
+        <Box key={i} size={[0.26, topY + 0.14, 0.26]} pos={[x, (topY + 0.14) / 2, z]} color={concreteColor} />
       ))}
-      <Box size={[W + 0.26, 0.18, 0.22]} pos={[0, BASE_Y - 0.06, D / 2]} color="#a9aeb7" />
-      <Box size={[W + 0.26, 0.18, 0.22]} pos={[0, BASE_Y - 0.06, -D / 2]} color="#a9aeb7" />
-      <Box size={[0.22, 0.18, D]} pos={[W / 2, BASE_Y - 0.06, 0]} color="#a9aeb7" />
-      <Box size={[0.22, 0.18, D]} pos={[-W / 2, BASE_Y - 0.06, 0]} color="#a9aeb7" />
+      <Box size={[W + 0.26, 0.18, 0.22]} pos={[0, BASE_Y - 0.06, D / 2]} color={concreteColor} />
+      <Box size={[W + 0.26, 0.18, 0.22]} pos={[0, BASE_Y - 0.06, -D / 2]} color={concreteColor} />
+      <Box size={[0.22, 0.18, D]} pos={[W / 2, BASE_Y - 0.06, 0]} color={concreteColor} />
+      <Box size={[0.22, 0.18, D]} pos={[-W / 2, BASE_Y - 0.06, 0]} color={concreteColor} />
 
       {isTwoStory && (
         <>
-          <Box size={[W + 0.26, 0.2, 0.24]} pos={[0, SLAB2_Y + 0.06, D / 2]} color="#a9aeb7" />
-          <Box size={[W + 0.26, 0.2, 0.24]} pos={[0, SLAB2_Y + 0.06, -D / 2]} color="#a9aeb7" />
-          <Box size={[0.24, 0.2, D]} pos={[W / 2, SLAB2_Y + 0.06, 0]} color="#a9aeb7" />
-          <Box size={[0.24, 0.2, D]} pos={[-W / 2, SLAB2_Y + 0.06, 0]} color="#a9aeb7" />
+          <Box size={[W + 0.26, 0.2, 0.24]} pos={[0, SLAB2_Y + 0.06, D / 2]} color={concreteColor} />
+          <Box size={[W + 0.26, 0.2, 0.24]} pos={[0, SLAB2_Y + 0.06, -D / 2]} color={concreteColor} />
+          <Box size={[0.24, 0.2, D]} pos={[W / 2, SLAB2_Y + 0.06, 0]} color={concreteColor} />
+          <Box size={[0.24, 0.2, D]} pos={[-W / 2, SLAB2_Y + 0.06, 0]} color={concreteColor} />
         </>
       )}
 
-      <Box size={[W + 0.26, 0.22, 0.24]} pos={[0, topY + 0.06, D / 2]} color="#b9bec7" />
-      <Box size={[W + 0.26, 0.22, 0.24]} pos={[0, topY + 0.06, -D / 2]} color="#b9bec7" />
-      <Box size={[0.24, 0.22, D]} pos={[W / 2, topY + 0.06, 0]} color="#b9bec7" />
-      <Box size={[0.24, 0.22, D]} pos={[-W / 2, topY + 0.06, 0]} color="#b9bec7" />
+      <Box size={[W + 0.26, 0.22, 0.24]} pos={[0, topY + 0.06, D / 2]} color={concreteColor} />
+      <Box size={[W + 0.26, 0.22, 0.24]} pos={[0, topY + 0.06, -D / 2]} color={concreteColor} />
+      <Box size={[0.24, 0.22, D]} pos={[W / 2, topY + 0.06, 0]} color={concreteColor} />
+      <Box size={[0.24, 0.22, D]} pos={[-W / 2, topY + 0.06, 0]} color={concreteColor} />
     </group>
   )
 }
@@ -1171,6 +1183,12 @@ function Ceiling({ W, D, topY }: { W: number; D: number; topY: number }) {
 }
 
 function Roof({ W, D, topY, cfg, visible }: { W: number; D: number; topY: number; cfg: HouseConfig; visible: boolean }) {
+  const xray = useContext(XRayContext)
+  const highlight = useContext(HighlightContext)
+  const emissiveColor =
+    highlight === 'selected' ? '#2563eb' : highlight === 'hover' ? '#0ea5e9' : '#000000'
+  const emissiveIntensity =
+    highlight === 'selected' ? (xray ? 0.6 : 0.4) : highlight === 'hover' ? (xray ? 0.42 : 0.26) : 0
   const ang = (27 * Math.PI) / 180
   const S = D + 1.65
   const len = W + 1.55
@@ -1252,11 +1270,29 @@ function Roof({ W, D, topY, cfg, visible }: { W: number; D: number; topY: number
 
       {!cfg.roofFrameOnly && (
         <>
-          <mesh geometry={gable} position={[W / 2, baseY, 0]} castShadow receiveShadow>
-            <meshStandardMaterial color={cfg.exteriorColor ?? cfg.wallColor} roughness={0.72} />
+          <mesh geometry={gable} position={[W / 2, baseY, 0]} castShadow={!xray} receiveShadow={!xray}>
+            <meshStandardMaterial
+              key={xray ? 'xray' : 'solid'}
+              color={xray ? '#cbd5e1' : (cfg.exteriorColor ?? cfg.wallColor)}
+              roughness={xray ? 0.25 : 0.72}
+              emissive={emissiveColor}
+              emissiveIntensity={emissiveIntensity}
+              transparent={xray}
+              opacity={xray ? 0.17 : 1}
+              depthWrite={!xray}
+            />
           </mesh>
-          <mesh geometry={gable} position={[-W / 2, baseY, 0]} castShadow receiveShadow>
-            <meshStandardMaterial color={cfg.exteriorColor ?? cfg.wallColor} roughness={0.72} />
+          <mesh geometry={gable} position={[-W / 2, baseY, 0]} castShadow={!xray} receiveShadow={!xray}>
+            <meshStandardMaterial
+              key={xray ? 'xray' : 'solid'}
+              color={xray ? '#cbd5e1' : (cfg.exteriorColor ?? cfg.wallColor)}
+              roughness={xray ? 0.25 : 0.72}
+              emissive={emissiveColor}
+              emissiveIntensity={emissiveIntensity}
+              transparent={xray}
+              opacity={xray ? 0.17 : 1}
+              depthWrite={!xray}
+            />
           </mesh>
         </>
       )}
@@ -1354,6 +1390,19 @@ export function House({
   balconyDoorOpen = false,
   backBalconyDoorOpen = false,
   fpsActive = false,
+  showPlumbing = false,
+  plumbingFilter = 'all',
+  showElectrical = false,
+  electricalFilter = 'all',
+  plumbingXRay = true,
+  plumbingArrows = true,
+  inspectEnabled = false,
+  mepOnlyInspect = false,
+  selectedElement = null,
+  hoveredElement = null,
+  onHoverElement,
+  onUnhoverElement,
+  onSelectElement,
 }: {
   W: number
   D: number
@@ -1367,6 +1416,19 @@ export function House({
   balconyDoorOpen?: boolean
   backBalconyDoorOpen?: boolean
   fpsActive?: boolean
+  showPlumbing?: boolean
+  plumbingFilter?: PlumbingFilter
+  showElectrical?: boolean
+  electricalFilter?: ElectricalFilter
+  plumbingXRay?: boolean
+  plumbingArrows?: boolean
+  inspectEnabled?: boolean
+  mepOnlyInspect?: boolean
+  selectedElement?: InspectableElementId | null
+  hoveredElement?: InspectableElementId | null
+  onHoverElement?: (id: InspectableElementId) => void
+  onUnhoverElement?: (id: InspectableElementId) => void
+  onSelectElement?: (id: InspectableElementId) => void
 }) {
   const m = useMemo(() => getHouseLayoutMetrics(W, D, stories), [W, D, stories])
   const isTwoStory = stories === 2
@@ -1377,108 +1439,171 @@ export function House({
   const showUpperFloor = isTwoStory && viewLayer !== 'floor1'
   const showRoof = viewLayer === 'full'
   const activeTopY = isTwoStory && showUpperFloor ? FLOOR2_Y + WALL2_H : BASE_Y + WALL1_H
+  const isXray = (showPlumbing || showElectrical) && plumbingXRay
+
+  const inspectorValue = useMemo(
+    () => ({
+      enabled: inspectEnabled,
+      mepOnly: mepOnlyInspect,
+      selectedId: selectedElement,
+      hoveredId: hoveredElement,
+      onHover: (id: InspectableElementId) => onHoverElement?.(id),
+      onUnhover: (id: InspectableElementId) => onUnhoverElement?.(id),
+      onSelect: (id: InspectableElementId) => onSelectElement?.(id),
+    }),
+    [inspectEnabled, mepOnlyInspect, selectedElement, hoveredElement, onHoverElement, onUnhoverElement, onSelectElement],
+  )
 
   return (
-    <group>
-      <SiteEnvironment m={m} earthStage={visible('tanah')} landscaped={isFinishedLook} />
-      {visible('persiapan') && !isFinishedLook && <Preparation W={W} D={D} />}
-      {visible('pondasi') && <Foundation W={W} D={D} />}
-      {hasStruct && (
-        <Structure
-          W={W}
-          D={D}
-          m={m}
-          topY={activeTopY}
-          isTwoStory={isTwoStory && showUpperFloor}
-        />
-      )}
-
-      <GroundFloorInterior
-        W={W}
-        D={D}
-        baseY={BASE_Y}
-        wallH={WALL1_H}
-        tiled={visible('lantai')}
-        slab={hasStruct || visible('pondasi')}
-        hasWalls={hasWalls}
-        floorColor={cfg.floorColor}
-        floorTile={cfg.floorTile}
-        isTwoStory={isTwoStory}
-        floor2Rise={FLOOR2_Y - FLOOR1_Y}
-      />
-
-      {hasWalls && (
-        <GroundWalls
-          W={W}
-          D={D}
-          m={m}
-          cfg={cfg}
-          finished={hasFinishing}
-          sunset={sunset}
-          isTwoStory={isTwoStory}
-          showUpperFloor={showUpperFloor}
-          mainDoorOpen={mainDoorOpen}
-          backTerraceDoorOpen={backTerraceDoorOpen}
-        />
-      )}
-
-      {showUpperFloor && (
-        <>
-          {(hasStruct || hasWalls) && (
-            <UpperFloorInterior
-              W={W}
-              D={D}
-              slabY={SLAB2_Y}
-              slabH={SLAB2_H}
-              wallH={WALL2_H}
-              tiled={visible('lantai')}
-              hasWalls={hasWalls}
-              floorColor={cfg.floorColor}
-              floorTile={cfg.floorTile}
-            />
+    <InspectorContext.Provider value={inspectorValue}>
+      <group>
+        <XRayContext.Provider value={isXray}>
+          <InspectableGroup id="tanah">
+            <SiteEnvironment m={m} earthStage={visible('tanah')} landscaped={isFinishedLook} />
+          </InspectableGroup>
+          {visible('persiapan') && !isFinishedLook && (
+            <InspectableGroup id="persiapan">
+              <Preparation W={W} D={D} />
+            </InspectableGroup>
           )}
-          {hasWalls && (
-            <UpperStoryWalls
-              W={W}
-              D={D}
-              m={m}
-              cfg={cfg}
-              finished={hasFinishing}
-              sunset={sunset}
-              balconyDoorOpen={balconyDoorOpen}
-              backBalconyDoorOpen={backBalconyDoorOpen}
-            />
+          {visible('pondasi') && (
+            <InspectableGroup id="pondasi">
+              <Foundation W={W} D={D} />
+            </InspectableGroup>
           )}
-        </>
-      )}
-
-      {hasWalls && (fpsActive || sunset) && (
-        <InteriorLights m={m} showFloor2={showUpperFloor} sunset={sunset} />
-      )}
-
-      {visible('plafon') && showRoof && <Ceiling W={W} D={D} topY={activeTopY} />}
-      {visible('atap') && (
-        <>
-          {!hasWalls &&
-            !hasStruct &&
-            (
-              [
-                [1, 1],
-                [-1, 1],
-                [1, -1],
-                [-1, -1],
-              ] as Array<[number, number]>
-            ).map(([sx, sz], i) => (
-              <Box
-                key={i}
-                size={[0.2, activeTopY + 0.14, 0.2]}
-                pos={[(sx * W) / 2, (activeTopY + 0.14) / 2, (sz * D) / 2]}
-                color="#8a5d2b"
+          {hasStruct && (
+            <InspectableGroup id="struktur">
+              <Structure
+                W={W}
+                D={D}
+                m={m}
+                topY={activeTopY}
+                isTwoStory={isTwoStory && showUpperFloor}
+                concreteColor={cfg.concreteColor}
               />
-            ))}
-          <Roof W={W} D={D} topY={activeTopY} cfg={cfg} visible={showRoof} />
-        </>
-      )}
-    </group>
+            </InspectableGroup>
+          )}
+
+          <GroundFloorInterior
+            W={W}
+            D={D}
+            baseY={BASE_Y}
+            wallH={WALL1_H}
+            tiled={visible('lantai')}
+            slab={hasStruct || visible('pondasi')}
+            hasWalls={hasWalls}
+            floorColor={cfg.floorColor}
+            floorTile={cfg.floorTile}
+            isTwoStory={isTwoStory}
+            floor2Rise={FLOOR2_Y - FLOOR1_Y}
+          />
+
+          {hasWalls && (
+            <InspectableGroup id="dinding">
+              <GroundWalls
+                W={W}
+                D={D}
+                m={m}
+                cfg={cfg}
+                finished={hasFinishing}
+                sunset={sunset}
+                isTwoStory={isTwoStory}
+                showUpperFloor={showUpperFloor}
+                mainDoorOpen={mainDoorOpen}
+                backTerraceDoorOpen={backTerraceDoorOpen}
+              />
+            </InspectableGroup>
+          )}
+
+          {showUpperFloor && (
+            <>
+              {(hasStruct || hasWalls) && (
+                <UpperFloorInterior
+                  W={W}
+                  D={D}
+                  slabY={SLAB2_Y}
+                  slabH={SLAB2_H}
+                  wallH={WALL2_H}
+                  tiled={visible('lantai')}
+                  hasWalls={hasWalls}
+                  floorColor={cfg.floorColor}
+                  floorTile={cfg.floorTile}
+                />
+              )}
+              {hasWalls && (
+                <InspectableGroup id="dinding">
+                  <UpperStoryWalls
+                    W={W}
+                    D={D}
+                    m={m}
+                    cfg={cfg}
+                    finished={hasFinishing}
+                    sunset={sunset}
+                    balconyDoorOpen={balconyDoorOpen}
+                    backBalconyDoorOpen={backBalconyDoorOpen}
+                  />
+                </InspectableGroup>
+              )}
+            </>
+          )}
+
+          {hasWalls && (fpsActive || sunset) && (
+            <InteriorLights m={m} showFloor2={showUpperFloor} sunset={sunset} />
+          )}
+
+          {visible('plafon') && showRoof && (
+            <InspectableGroup id="plafon">
+              <Ceiling W={W} D={D} topY={activeTopY} />
+            </InspectableGroup>
+          )}
+          {visible('atap') && (
+            <InspectableGroup id="atap">
+              {!hasWalls &&
+                !hasStruct &&
+                (
+                  [
+                    [1, 1],
+                    [-1, 1],
+                    [1, -1],
+                    [-1, -1],
+                  ] as Array<[number, number]>
+                ).map(([sx, sz], i) => (
+                  <Box
+                    key={i}
+                    size={[0.2, activeTopY + 0.14, 0.2]}
+                    pos={[(sx * W) / 2, (activeTopY + 0.14) / 2, (sz * D) / 2]}
+                    color="#8a5d2b"
+                  />
+                ))}
+              <Roof W={W} D={D} topY={activeTopY} cfg={cfg} visible={showRoof} />
+            </InspectableGroup>
+          )}
+        </XRayContext.Provider>
+
+        {showPlumbing && (
+          <InspectableGroup id="plumbing">
+            <PlumbingSystem3D
+              W={W}
+              D={D}
+              stories={stories}
+              filter={plumbingFilter}
+              showArrows={plumbingArrows}
+            />
+          </InspectableGroup>
+        )}
+
+        {showElectrical && (
+          <InspectableGroup id="elektrikal">
+            <ElectricalSystem3D
+              W={W}
+              D={D}
+              stories={stories}
+              filter={electricalFilter}
+              showArrows={plumbingArrows}
+            />
+          </InspectableGroup>
+        )}
+      </group>
+    </InspectorContext.Provider>
   )
 }

@@ -58,6 +58,7 @@ import { AuditTraceView, CalculatorCard } from './CalculatorCard'
 import { CatalogModal } from './CatalogModal'
 import { getCategoryStyle } from './categoryMeta'
 import type { PreviewRow } from './Preview3DModal'
+import type { MepSyncItem } from './costInspector'
 import { RetrievalCard } from './RetrievalCard'
 import { ScenarioCompareModal } from './ScenarioCompareModal'
 import type { ActiveProjectDraft } from '../m2_rap/M2Workspace'
@@ -215,6 +216,7 @@ export function M1Workspace({
   const [pdfValidDays, setPdfValidDays] = useState(14)
 
   const [isStreaming, setIsStreaming] = useState(false)
+  const [isCalculatingBatch, setIsCalculatingBatch] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -261,9 +263,11 @@ export function M1Workspace({
   useEffect(() => {
     if (rows.length === 0) {
       setBatchResult(null)
+      setIsCalculatingBatch(false)
       return
     }
     let cancelled = false
+    setIsCalculatingBatch(true)
     m1Api
       .calculateBatch({
         project_name: projectName,
@@ -281,6 +285,9 @@ export function M1Workspace({
       })
       .catch((err: Error) => {
         if (!cancelled) setErrorMsg(err.message)
+      })
+      .finally(() => {
+        if (!cancelled) setIsCalculatingBatch(false)
       })
     return () => {
       cancelled = true
@@ -730,6 +737,130 @@ export function M1Workspace({
         return { ...r, selectedHit: alt, alternatives: nextAlts, unitWarning: null }
       }),
     )
+  }
+
+  const handleSwapRowItemFrom3D = (rowId: string, newItem: AHSPItem) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.id !== rowId) return r
+        const nextAlts = [
+          r.selectedHit,
+          ...r.alternatives.filter((a) => a.item.code !== newItem.code),
+        ].slice(0, 2)
+        return {
+          ...r,
+          unitWarning: null,
+          decision: {
+            status: 'verified',
+            tier: 'tier1_deterministic_pass',
+            model_used: '3d_cost_inspector',
+            reason: 'Quick swap material langsung dari Studio 3D (katalog AHSP terverifikasi).',
+          },
+          selectedHit: {
+            item: newItem,
+            evidence: {
+              ...r.selectedHit.evidence,
+              matched_tokens: [newItem.code.toLowerCase()],
+              retrieval_mode: '3d_quick_swap',
+            },
+          },
+          alternatives: nextAlts,
+        }
+      }),
+    )
+    setSelectedId(rowId)
+    setSaveToast(`Material 3D diganti ke ${newItem.code}`)
+    window.setTimeout(() => setSaveToast(null), 2400)
+  }
+
+  const handleUpdateRowVolumeFrom3D = (rowId: string, volume: number) => {
+    if (!Number.isFinite(volume) || volume <= 0) return
+    setRows((prev) => prev.map((r) => (r.id === rowId ? { ...r, volume } : r)))
+  }
+
+  const handleFocusRowFrom3D = (rowId: string) => {
+    setSelectedId(rowId)
+    setRightTab('calc')
+    setShowHouse(false)
+  }
+
+  const handleSyncMepToRab = (items: MepSyncItem[]) => {
+    if (items.length === 0 || catalog.length === 0) return
+    const byCode = new Map(catalog.map((c) => [c.code, c]))
+    const now = Date.now()
+    let insertedCount = 0
+    let updatedCount = 0
+
+    setRows((prev) => {
+      const next = [...prev]
+      items.forEach((mep, idx) => {
+        const catItem = byCode.get(mep.ahsp_code)
+        if (!catItem) return
+        const existingIdx = next.findIndex((r) => r.selectedHit.item.code === mep.ahsp_code)
+        const mepEvidence = {
+          rank: 1,
+          bm25_score: 1,
+          bm25_rank: 1,
+          vector_score: 1,
+          vector_rank: 1,
+          rrf_score: 0.032787,
+          exact_code_boost: 0.05,
+          matched_tokens: [catItem.code.toLowerCase()],
+          retrieval_mode: '3d_mep_sync',
+        }
+        const mepDecision: MatchDecision = {
+          status: 'verified',
+          tier: 'tier1_deterministic_pass',
+          model_used: '3d_mep_sync',
+          reason: 'Disinkronkan langsung dari kalkulasi panjang & titik jalur MEP Studio 3D (Zero LLM Math).',
+        }
+
+        if (existingIdx !== -1) {
+          updatedCount += 1
+          next[existingIdx] = {
+            ...next[existingIdx],
+            volume: mep.volume,
+            unitWarning: null,
+            decision: mepDecision,
+            selectedHit: {
+              item: catItem,
+              evidence: mepEvidence,
+            },
+          }
+        } else {
+          insertedCount += 1
+          next.push({
+            id: `${catItem.code}-mep-${now}-${idx}`,
+            queryText: mep.label,
+            volume: mep.volume,
+            unitWarning: null,
+            decision: mepDecision,
+            selectedHit: {
+              item: catItem,
+              evidence: mepEvidence,
+            },
+            alternatives: [],
+          })
+        }
+      })
+      return next
+    })
+
+    const hasPlumbing = items.some((i) => i.group === 'plumbing')
+    const hasElectrical = items.some((i) => i.group === 'elektrikal')
+    const scopeLabel =
+      hasPlumbing && hasElectrical ? 'Air & Listrik' : hasElectrical ? 'Listrik' : 'Air'
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `mep-sync-${now}`,
+        role: 'assistant',
+        text: `Menyinkronkan **${items.length} item ${scopeLabel}** dari estimasi 3D ke RAB aktif (${insertedCount} baru, ${updatedCount} diperbarui).`,
+      },
+    ])
+    setSaveToast(`${items.length} item ${scopeLabel} masuk ke RAB`)
+    window.setTimeout(() => setSaveToast(null), 2600)
   }
 
   const handleExportExcel = async () => {
@@ -1734,6 +1865,11 @@ export function M1Workspace({
                               {row.selectedHit.item.code}
                             </span>
                             <span className="text-[11px] text-neutral-400">{style.shortLabel}</span>
+                            {row.selectedHit.evidence.retrieval_mode === '3d_mep_sync' && (
+                              <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700">
+                                3D MEP
+                              </span>
+                            )}
                             {row.unitWarning && (
                               <span
                                 title={row.unitWarning}
@@ -1953,15 +2089,26 @@ export function M1Workspace({
           }
         >
           <HousePreviewModal
-            rows={rows.map((r, i) => ({
-              id: r.id,
-              item: r.selectedHit.item,
-              volume: r.volume,
-              total: batchResult?.results[i]
-                ? formatIDR(batchResult.results[i].total_before_tax)
-                : undefined,
-            }))}
+            rows={rows.map((r, i) => {
+              const calc = batchResult?.results[i]
+              return {
+                id: r.id,
+                item: r.selectedHit.item,
+                volume: r.volume,
+                total: calc ? formatIDR(calc.total_before_tax) : undefined,
+                totalNumber: calc ? Number(calc.total_before_tax) : undefined,
+                unitPrice: calc ? formatIDR(calc.unit_price_hsp) : undefined,
+                unitPriceNumber: calc ? Number(calc.unit_price_hsp) : undefined,
+              }
+            })}
+            catalog={catalog}
             grandTotal={batchResult ? formatIDR(batchResult.grand_total) : undefined}
+            grandTotalNumber={batchResult ? Number(batchResult.grand_total) : 0}
+            isRecalculating={isCalculatingBatch}
+            onSwapRowItem={handleSwapRowItemFrom3D}
+            onUpdateRowVolume={handleUpdateRowVolumeFrom3D}
+            onFocusRowInRab={handleFocusRowFrom3D}
+            onSyncMepToRab={handleSyncMepToRab}
             onClose={() => setShowHouse(false)}
           />
         </Suspense>

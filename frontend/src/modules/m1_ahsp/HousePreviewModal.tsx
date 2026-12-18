@@ -4,7 +4,9 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, Grid, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import {
+  ArrowLeftRight,
   Building2,
+  Calculator,
   Camera,
   CheckCircle2,
   ChevronDown,
@@ -14,20 +16,37 @@ import {
   Circle,
   Compass,
   DoorOpen,
+  Droplets,
   Eye,
   EyeOff,
   Footprints,
   Home,
   Info,
   Layers,
+  Loader2,
+  MousePointerClick,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   Sun,
   Sunset,
   X,
+  Zap,
 } from 'lucide-react'
+import type { AHSPItem } from '../../api/m1Client'
+import { formatIDR } from '../../utils/format'
 import type { PreviewRow } from './Preview3DModal'
+import {
+  buildMepSyncItems,
+  getElementCostSummary,
+  getQuickSwapOptions,
+  INSPECT_ELEMENT_META,
+  type InspectableElementId,
+  type MepSyncItem,
+} from './costInspector'
 import {
   buildConfig,
   House,
@@ -43,6 +62,8 @@ import {
   ORBIT_FOV,
 } from './houseLayout'
 import { type DoorId, FirstPersonController, type FpsHudState } from './FirstPersonController'
+import { computePlumbingRoutes, type PlumbingFilter } from './PlumbingSystem3D'
+import { computeElectricalRoutes, type ElectricalFilter } from './ElectricalSystem3D'
 
 type CameraPreset = 'iso' | 'front' | 'top' | 'fps'
 type MoodMode = 'day' | 'sunset'
@@ -92,11 +113,29 @@ function OrbitRig({ cameraPos, targetY, autoRotate, syncKey }: OrbitRigProps) {
 
 interface HouseModalProps {
   rows: PreviewRow[]
+  catalog?: AHSPItem[]
   grandTotal?: string
+  grandTotalNumber?: number
+  isRecalculating?: boolean
+  onSwapRowItem?: (rowId: string, newItem: AHSPItem) => void
+  onUpdateRowVolume?: (rowId: string, volume: number) => void
+  onFocusRowInRab?: (rowId: string) => void
+  onSyncMepToRab?: (items: MepSyncItem[]) => void
   onClose: () => void
 }
 
-export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseModalProps) {
+export default function HousePreviewModal({
+  rows,
+  catalog = [],
+  grandTotal,
+  grandTotalNumber = 0,
+  isRecalculating = false,
+  onSwapRowItem,
+  onUpdateRowVolume,
+  onFocusRowInRab,
+  onSyncMepToRab,
+  onClose,
+}: HouseModalProps) {
   const cfg = useMemo(() => buildConfig(rows), [rows])
   const present = useMemo(() => STAGES.filter((s) => cfg.stageCounts[s.id] > 0), [cfg])
   const n = present.length
@@ -109,6 +148,22 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
   const [mood, setMood] = useState<MoodMode>('day')
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso')
   const [resetKey, setResetKey] = useState(0)
+  const [showStageSidebar, setShowStageSidebar] = useState(false)
+
+  // Unified MEP (Air & Listrik) highlight state
+  const [mepPanelOpen, setMepPanelOpen] = useState(false)
+  const [showPlumbing, setShowPlumbing] = useState(false)
+  const [plumbingFilter, setPlumbingFilter] = useState<PlumbingFilter>('all')
+  const [showElectrical, setShowElectrical] = useState(false)
+  const [electricalFilter, setElectricalFilter] = useState<ElectricalFilter>('all')
+  const [plumbingXRay, setPlumbingXRay] = useState(true)
+  const [plumbingArrows, setPlumbingArrows] = useState(true)
+  const [mepSyncNotice, setMepSyncNotice] = useState<string | null>(null)
+
+  // Interactive 3D Cost Inspector (Mini 5D-BIM) state
+  const [selectedElement, setSelectedElement] = useState<InspectableElementId | null>(null)
+  const [hoveredElement, setHoveredElement] = useState<InspectableElementId | null>(null)
+  const [swapFeedback, setSwapFeedback] = useState<{ beforeTotal: number; toLabel: string } | null>(null)
 
   // FPS Walkthrough state
   const [mainDoorOpen, setMainDoorOpen] = useState(false)
@@ -123,6 +178,7 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
     floor: 1,
     crouched: false,
     nearDoor: 'main',
+    aimedElement: null,
   })
   const touchMoveRef = useRef({ forward: 0, right: 0 })
 
@@ -159,6 +215,78 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
 
   const { W, D } = useMemo(() => getFootprint(cfg.floorArea, stories), [cfg.floorArea, stories])
   const roomPresets = useMemo(() => getRoomPresets(W, D, stories), [W, D, stories])
+  const plumbingSummary = useMemo(
+    () => computePlumbingRoutes(W, D, stories).summary,
+    [W, D, stories],
+  )
+  const electricalSummary = useMemo(
+    () => computeElectricalRoutes(W, D, stories).summary,
+    [W, D, stories],
+  )
+  const activeMepSyncItems = useMemo(
+    () =>
+      buildMepSyncItems({
+        includePlumbing: showPlumbing,
+        includeElectrical: showElectrical,
+        stories,
+        plumbingSummary,
+        electricalSummary,
+      }),
+    [showPlumbing, showElectrical, stories, plumbingSummary, electricalSummary],
+  )
+  const activeSummary = useMemo(
+    () =>
+      selectedElement
+        ? getElementCostSummary(selectedElement, rows, grandTotalNumber)
+        : null,
+    [selectedElement, rows, grandTotalNumber],
+  )
+
+  const isXrayActive = (showPlumbing || showElectrical) && plumbingXRay
+
+  const handleToggleFpsXRay = useCallback(() => {
+    const currentlyXray = (showPlumbing || showElectrical) && plumbingXRay
+    if (currentlyXray) {
+      setPlumbingXRay(false)
+    } else {
+      setPlumbingXRay(true)
+      if (!showPlumbing && !showElectrical) {
+        setShowPlumbing(true)
+        setShowElectrical(true)
+      }
+      setSelectedElement((prev) =>
+        prev === 'plumbing' || prev === 'elektrikal' ? prev : null,
+      )
+    }
+  }, [showPlumbing, showElectrical, plumbingXRay])
+
+  const triggerMepSync = useCallback(
+    (items: MepSyncItem[], label: string) => {
+      if (!onSyncMepToRab || items.length === 0) return
+      onSyncMepToRab(items)
+      setMepSyncNotice(`${items.length} item ${label} tersinkron ke RAB`)
+      window.setTimeout(() => setMepSyncNotice(null), 3000)
+    },
+    [onSyncMepToRab],
+  )
+
+  const handleHoverElement = useCallback((id: InspectableElementId) => {
+    setHoveredElement(id)
+  }, [])
+
+  const handleUnhoverElement = useCallback((id: InspectableElementId) => {
+    setHoveredElement((prev) => (prev === id ? null : prev))
+  }, [])
+
+  const handleSelectElement = useCallback((id: InspectableElementId) => {
+    setSelectedElement((prev) => (prev === id ? null : id))
+    setSwapFeedback(null)
+  }, [])
+
+  const swapDelta =
+    swapFeedback && !isRecalculating && grandTotalNumber > 0
+      ? grandTotalNumber - swapFeedback.beforeTotal
+      : null
 
   const visible = useCallback(
     (id: StageId) => {
@@ -187,6 +315,13 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
   const isSunset = mood === 'sunset'
   const isFps = camPreset === 'fps'
   const targetY = isTwoStory && viewLayer !== 'floor1' ? 2.9 : 1.55
+
+  useEffect(() => {
+    document.body.style.cursor = !isFps && hoveredElement ? 'pointer' : 'auto'
+    return () => {
+      document.body.style.cursor = 'auto'
+    }
+  }, [isFps, hoveredElement])
 
   const enterFpsMode = useCallback(() => {
     setCamPreset('fps')
@@ -259,17 +394,54 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
               <h3 className="text-sm font-semibold text-slate-900">
                 {isFps
                   ? `Tur Virtual (POV Manusia) · Rumah ${stories} Lantai`
-                  : `Preview Hasil Jadi · Rumah ${stories} Lantai`}
+                  : `Studio 3D Interaktif · Rumah ${stories} Lantai`}
               </h3>
-              <p className="text-xs text-slate-400">
-                {isFps
-                  ? `Skala 1:1 (${W.toFixed(1)} × ${D.toFixed(1)} m) · Plafon ${isTwoStory ? '3,15 / 3,00 m' : '3,15 m'} · Tinggi mata ${eyeLabel}`
-                  : `Miniatur 3D lengkap dengan perabot dari ${rows.length} item RAB (${n}/9 tahap aktif)`}
+              <p className="text-xs text-slate-500">
+                {isFps ? (
+                  <>
+                    Skala 1:1 ({W.toFixed(1)} × {D.toFixed(1)} m) · Mata {eyeLabel}
+                    {grandTotal && (
+                      <span className="ml-2 font-mono font-semibold text-emerald-700">
+                        · {grandTotal}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    ± {W.toFixed(1)} × {D.toFixed(1)} m · {(W * D * stories).toFixed(0)} m² ({stories} Lt) ·{' '}
+                    {rows.length} item RAB
+                    {grandTotal && (
+                      <span className="ml-2 font-mono font-semibold text-emerald-700">
+                        · {grandTotal}
+                      </span>
+                    )}
+                  </>
+                )}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {!isFps && (
+              <button
+                type="button"
+                onClick={() => setShowStageSidebar((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                  showStageSidebar
+                    ? 'border-blue-300 bg-blue-50 text-[#2563EB]'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+                title="Tampilkan / sembunyikan daftar tahap pembangunan"
+              >
+                {showStageSidebar ? (
+                  <PanelLeftClose className="h-3.5 w-3.5" />
+                ) : (
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                )}
+                <span>Tahap ({n}/9)</span>
+              </button>
+            )}
+
             {/* 1 Lantai / 2 Lantai Switcher */}
             <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
               <button
@@ -310,16 +482,222 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
           </div>
         </div>
 
+        {/* Dedicated Clean Toolbar Bar (no canvas overlap) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/75 px-4 py-2">
+          {/* Camera presets + Masuk (FPS) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-medium text-slate-700 shadow-2xs">
+              {(
+                [
+                  ['iso', 'Perspektif'],
+                  ['front', 'Fasad'],
+                  ['top', 'Denah'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    if (isFps) {
+                      setMainDoorOpen(false)
+                      setBackTerraceDoorOpen(false)
+                      setBalconyDoorOpen(false)
+                      setBackBalconyDoorOpen(false)
+                    }
+                    setCamPreset(id)
+                    if (id === 'top') {
+                      setViewLayer((prev) =>
+                        prev === 'full' ? (isTwoStory ? 'floor2' : 'floor1') : prev,
+                      )
+                      setAutoRotate(false)
+                    } else if (id === 'front') {
+                      setViewLayer('full')
+                      setAutoRotate(false)
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
+                    camPreset === id
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {id === 'iso' && <Camera className="h-3 w-3" />}
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => (isFps ? exitFpsMode() : enterFpsMode())}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
+                  isFps
+                    ? 'bg-[#2563EB] text-white shadow-2xs'
+                    : 'text-[#2563EB] hover:bg-blue-50'
+                }`}
+              >
+                <Footprints className="h-3 w-3" />
+                Masuk (FPS)
+              </button>
+            </div>
+
+            {!isFps ? (
+              isTwoStory ? (
+                <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-medium text-slate-700 shadow-2xs">
+                  <Layers className="mx-1.5 h-3 w-3 text-slate-400" />
+                  {(
+                    [
+                      ['full', 'Utuh'],
+                      ['floor2', 'Lt. 2'],
+                      ['floor1', 'Lt. 1'],
+                    ] as const
+                  ).map(([layer, label]) => (
+                    <button
+                      key={layer}
+                      type="button"
+                      onClick={() => setViewLayer(layer)}
+                      className={`rounded-md px-2 py-1 transition ${
+                        viewLayer === layer
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setViewLayer((v) => (v === 'full' ? 'floor1' : 'full'))}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                >
+                  {viewLayer === 'full' ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {viewLayer === 'full' ? 'Buka atap & plafon' : 'Tutup atap & plafon'}
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={handleToggleFpsXRay}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold shadow-2xs transition ${
+                  isXrayActive
+                    ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+                title="Bidik jalur Air & Listrik menembus dinding (tombol X)"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>{isXrayActive ? 'X-Ray MEP Aktif [X]' : 'X-Ray MEP [X]'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Right Controls: Air & Listrik, Mood, Rotate, Reset */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (mepPanelOpen) {
+                  setMepPanelOpen(false)
+                  setShowPlumbing(false)
+                  setShowElectrical(false)
+                } else {
+                  setMepPanelOpen(true)
+                  setPlumbingXRay(true)
+                  if (!showPlumbing && !showElectrical) {
+                    setShowPlumbing(true)
+                  }
+                  if (!isFps) setViewLayer('full')
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold shadow-2xs transition ${
+                mepPanelOpen || showPlumbing || showElectrical
+                  ? 'border-sky-500 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Droplets
+                className={`h-3.5 w-3.5 ${showPlumbing ? 'text-sky-400' : mepPanelOpen ? 'text-slate-300' : 'text-sky-500'}`}
+              />
+              <Zap
+                className={`-ml-0.5 h-3.5 w-3.5 ${showElectrical ? 'text-amber-400' : mepPanelOpen ? 'text-slate-300' : 'text-amber-500'}`}
+              />
+              <span>
+                {showPlumbing && showElectrical
+                  ? 'Air + Listrik'
+                  : showElectrical
+                    ? 'Listrik'
+                    : showPlumbing
+                      ? 'Air'
+                      : 'Air & Listrik'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMood((m) => (m === 'day' ? 'sunset' : 'day'))}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              {isSunset ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-500" />
+                  Siang
+                </>
+              ) : (
+                <>
+                  <Sunset className="h-3.5 w-3.5 text-orange-500" />
+                  Senja
+                </>
+              )}
+            </button>
+
+            {!isFps && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAutoRotate((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                >
+                  {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  {autoRotate ? 'Jeda' : 'Putar'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCamPreset('iso')
+                    setViewLayer('full')
+                    setResetKey((k) => k + 1)
+                  }}
+                  title="Reset kamera"
+                  className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          {/* Stage list (hidden completely in FPS so viewport is widescreen) */}
+          {/* Collapsible Stage list (hidden by default for clean viewport & hidden in FPS) */}
           <aside
-            className={`max-h-44 shrink-0 overflow-y-auto border-b border-slate-100 p-3 md:max-h-none md:w-60 md:border-r md:border-b-0 ${
-              isFps ? 'hidden' : ''
+            className={`max-h-44 shrink-0 overflow-y-auto border-b border-slate-100 p-3 md:max-h-none md:w-56 md:border-r md:border-b-0 ${
+              isFps || !showStageSidebar ? 'hidden' : ''
             }`}
           >
-            <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Tahap pembangunan
-            </p>
+            <div className="mb-2 flex items-center justify-between px-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                Tahap pembangunan
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowStageSidebar(false)}
+                className="rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                title="Sembunyikan panel tahap"
+              >
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              </button>
+            </div>
             <div className="space-y-1">
               {STAGES.map((s) => {
                 const count = cfg.stageCounts[s.id]
@@ -334,10 +712,18 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
                     onClick={() => {
                       setPlaying(false)
                       setProgress(idx + 1)
+                      setSelectedElement(s.id)
+                      setSwapFeedback(null)
                     }}
                     className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
                       !isPresent ? 'cursor-default opacity-45' : 'hover:bg-slate-50'
-                    } ${current?.id === s.id ? 'bg-emerald-50/70 ring-1 ring-emerald-200' : ''}`}
+                    } ${
+                      selectedElement === s.id
+                        ? 'bg-blue-50/80 ring-1 ring-blue-300'
+                        : current?.id === s.id
+                          ? 'bg-emerald-50/70 ring-1 ring-emerald-200'
+                          : ''
+                    }`}
                   >
                     {shown ? (
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -369,6 +755,9 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
               shadows
               dpr={[1, 2]}
               camera={{ position: orbitCameraPos, fov: ORBIT_FOV }}
+              onPointerMissed={() => {
+                if (!isFps) setSelectedElement(null)
+              }}
             >
               {isFps && <ambientLight intensity={isSunset ? 0.24 : 0.34} />}
               <hemisphereLight
@@ -409,6 +798,19 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
                 balconyDoorOpen={balconyDoorOpen}
                 backBalconyDoorOpen={backBalconyDoorOpen}
                 fpsActive={isFps}
+                showPlumbing={showPlumbing}
+                plumbingFilter={plumbingFilter}
+                showElectrical={showElectrical}
+                electricalFilter={electricalFilter}
+                plumbingXRay={plumbingXRay}
+                plumbingArrows={plumbingArrows}
+                inspectEnabled={true}
+                mepOnlyInspect={isXrayActive}
+                selectedElement={selectedElement}
+                hoveredElement={isFps ? fpsHud.aimedElement : hoveredElement}
+                onHoverElement={handleHoverElement}
+                onUnhoverElement={handleUnhoverElement}
+                onSelectElement={handleSelectElement}
               />
 
               <ContactShadows position={[0, -0.34, 0.45]} opacity={0.35} scale={36} blur={2.4} far={12} />
@@ -439,6 +841,12 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
                   onLockChange={setIsPointerLocked}
                   onHudUpdate={setFpsHud}
                   onToggleDoor={handleToggleDoor}
+                  mepOnlyInspect={isXrayActive}
+                  onToggleXRay={handleToggleFpsXRay}
+                  onInspectElement={(el) => {
+                    setSelectedElement(el)
+                    setSwapFeedback(null)
+                  }}
                 />
               ) : (
                 <OrbitRig
@@ -450,172 +858,513 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
               )}
             </Canvas>
 
-            {/* Top-Right Controls */}
-            <div className="absolute right-3 top-3 flex flex-wrap justify-end gap-1.5">
-              {/* Camera presets + Masuk (FPS) */}
-              <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white/92 p-0.5 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur">
-                {(
-                  [
-                    ['iso', 'Perspektif'],
-                    ['front', 'Fasad'],
-                    ['top', 'Denah'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      if (isFps) {
-                        setMainDoorOpen(false)
-                        setBackTerraceDoorOpen(false)
-                        setBalconyDoorOpen(false)
-                        setBackBalconyDoorOpen(false)
-                      }
-                      setCamPreset(id)
-                      if (id === 'top') {
-                        setViewLayer((prev) =>
-                          prev === 'full' ? (isTwoStory ? 'floor2' : 'floor1') : prev,
-                        )
-                        setAutoRotate(false)
-                      } else if (id === 'front') {
-                        setViewLayer('full')
-                        setAutoRotate(false)
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
-                      camPreset === id
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {id === 'iso' && <Camera className="h-3 w-3" />}
-                    {label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => (isFps ? exitFpsMode() : enterFpsMode())}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
-                    isFps
-                      ? 'bg-[#2563EB] text-white shadow-xs'
-                      : 'text-[#2563EB] hover:bg-blue-50'
-                  }`}
-                >
-                  <Footprints className="h-3 w-3" />
-                  Masuk (FPS)
-                </button>
-              </div>
-
-              {/* Cutaway switcher (Orbit mode only) */}
-              {!isFps &&
-                (isTwoStory ? (
-                  <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white/90 p-0.5 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur">
-                    <Layers className="mx-1.5 h-3 w-3 text-slate-400" />
-                    {(
-                      [
-                        ['full', 'Utuh'],
-                        ['floor2', 'Lt. 2'],
-                        ['floor1', 'Lt. 1'],
-                      ] as const
-                    ).map(([layer, label]) => (
-                      <button
-                        key={layer}
-                        type="button"
-                        onClick={() => setViewLayer(layer)}
-                        className={`rounded-md px-2 py-1 transition ${
-                          viewLayer === layer
-                            ? 'bg-emerald-600 text-white'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setViewLayer((v) => (v === 'full' ? 'floor1' : 'full'))}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-xs backdrop-blur transition hover:bg-white"
-                  >
-                    {viewLayer === 'full' ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    {viewLayer === 'full' ? 'Buka atap & plafon' : 'Tutup atap & plafon'}
-                  </button>
-                ))}
-
-              <button
-                type="button"
-                onClick={() => setMood((m) => (m === 'day' ? 'sunset' : 'day'))}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-xs backdrop-blur transition hover:bg-white"
-              >
-                {isSunset ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5 text-amber-500" />
-                    Siang
-                  </>
-                ) : (
-                  <>
-                    <Sunset className="h-3.5 w-3.5 text-orange-500" />
-                    Senja
-                  </>
-                )}
-              </button>
-
-              {!isFps && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setAutoRotate((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-xs backdrop-blur transition hover:bg-white"
-                  >
-                    {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    {autoRotate ? 'Jeda' : 'Putar'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCamPreset('iso')
-                      setViewLayer('full')
-                      setResetKey((k) => k + 1)
-                    }}
-                    title="Reset kamera"
-                    className="inline-flex items-center rounded-lg border border-slate-200 bg-white/90 p-1.5 text-slate-700 shadow-xs backdrop-blur transition hover:bg-white"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Top-Left Architectural Spec / Zone Card */}
-            <div className="pointer-events-none absolute left-3 top-3 max-w-[245px] rounded-xl border border-white/60 bg-white/88 px-3.5 py-2.5 shadow-sm backdrop-blur-md">
-              {isFps ? (
-                <>
+            {/* Top-Left Compact HUD (FPS Location / X-Ray Indicator & Optional Utility Panel) */}
+            <div className="pointer-events-none absolute left-3 top-3 flex max-w-[275px] flex-col gap-2">
+              {isFps && (
+                <div className="inline-flex flex-col gap-0.5 rounded-xl border border-white/70 bg-white/90 px-3 py-2 shadow-sm backdrop-blur-md">
                   <div className="flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
                     <p className="text-xs font-bold text-slate-900">{fpsHud.zone}</p>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                      Lt.{fpsHud.floor}
+                    </span>
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-600">
-                    Mata: {eyeLabel} · {W.toFixed(1)}×{D.toFixed(1)} m
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-xs font-bold text-slate-900">
-                    Miniatur Rumah {stories} Lantai
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-600">
-                    ± {W.toFixed(1)} × {D.toFixed(1)} m · {(W * D * stories).toFixed(0)} m² ({stories} Lt)
-                  </p>
-                  {grandTotal && (
-                    <p className="mt-1 font-mono text-xs font-semibold text-emerald-700">
-                      {grandTotal}
+                  {isXrayActive && (
+                    <p className="text-[10px] font-semibold text-[#2563EB]">
+                      Mode X-Ray: bidik langsung Air &amp; Listrik
                     </p>
                   )}
-                </>
+                </div>
+              )}
+
+              {mepPanelOpen && (
+                <div className="pointer-events-auto max-h-[62vh] overflow-y-auto rounded-xl border border-slate-200/90 bg-white/94 p-2.5 shadow-md backdrop-blur-md">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-900">
+                      Jalur Utilitas 3D
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setPlumbingXRay((v) => !v)}
+                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                          plumbingXRay
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        X-Ray
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlumbingArrows((v) => !v)}
+                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                          plumbingArrows
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Panah
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Primary toggles: Air, Listrik, or Both */}
+                  <div className="mt-2 grid grid-cols-3 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowPlumbing((v) => !v)}
+                      className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold transition ${
+                        showPlumbing
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Droplets className="h-3 w-3" />
+                      Air
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowElectrical((v) => !v)}
+                      className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold transition ${
+                        showElectrical
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Zap className="h-3 w-3" />
+                      Listrik
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const bothOn = showPlumbing && showElectrical
+                        setShowPlumbing(!bothOn)
+                        setShowElectrical(!bothOn)
+                      }}
+                      className={`rounded-md px-1.5 py-1 text-[10px] font-semibold transition ${
+                        showPlumbing && showElectrical
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      Keduanya
+                    </button>
+                  </div>
+
+                  {/* Water Sub-Filters & Legend */}
+                  {showPlumbing && (
+                    <div className="mt-2 border-t border-slate-100 pt-2">
+                      <div className="grid grid-cols-4 gap-1">
+                        {(
+                          [
+                            ['all', 'Semua', 'bg-slate-900 text-white'],
+                            ['clean', 'Bersih', 'bg-sky-600 text-white'],
+                            ['grey', 'Bekas', 'bg-emerald-600 text-white'],
+                            ['black', 'Kotor', 'bg-orange-600 text-white'],
+                          ] as const
+                        ).map(([id, label, activeCls]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setPlumbingFilter(id)}
+                            className={`rounded-md px-1.5 py-1 text-[10px] font-semibold transition ${
+                              plumbingFilter === id
+                                ? activeCls
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-1.5 space-y-0.5 text-[10px] text-slate-600">
+                        {(plumbingFilter === 'all' || plumbingFilter === 'clean') && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-sky-500" />
+                              Air Bersih (PDAM → Toren)
+                            </span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ±{Math.round(plumbingSummary.cleanMeters)} m&apos;
+                            </span>
+                          </div>
+                        )}
+                        {(plumbingFilter === 'all' || plumbingFilter === 'grey') && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                              Air Bekas (Bak Kontrol → Got)
+                            </span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ±{Math.round(plumbingSummary.greyMeters)} m&apos;
+                            </span>
+                          </div>
+                        )}
+                        {(plumbingFilter === 'all' || plumbingFilter === 'black') && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-orange-500" />
+                              Air Kotor (Bio Septic)
+                            </span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ±{Math.round(plumbingSummary.blackMeters)} m&apos;
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Electrical Sub-Filters & Legend */}
+                  {showElectrical && (
+                    <div className="mt-2 border-t border-slate-100 pt-2">
+                      <div className="grid grid-cols-4 gap-1">
+                        {(
+                          [
+                            ['all', 'Semua', 'bg-slate-900 text-white'],
+                            ['lighting', 'Lampu', 'bg-amber-500 text-white'],
+                            ['socket', 'Outlet', 'bg-purple-600 text-white'],
+                            ['heavy', 'AC/Pmp', 'bg-rose-600 text-white'],
+                          ] as const
+                        ).map(([id, label, activeCls]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setElectricalFilter(id)}
+                            className={`rounded-md px-1.5 py-1 text-[10px] font-semibold transition ${
+                              electricalFilter === id
+                                ? activeCls
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-1.5 space-y-0.5 text-[10px] text-slate-600">
+                        {(electricalFilter === 'all' || electricalFilter === 'lighting') && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-amber-400" />
+                              Lampu ({electricalSummary.lampPoints} ttk)
+                            </span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ±{Math.round(electricalSummary.lightingMeters)} m&apos;
+                            </span>
+                          </div>
+                        )}
+                        {(electricalFilter === 'all' || electricalFilter === 'socket') && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-purple-600" />
+                              Stop Kontak ({electricalSummary.socketPoints} ttk)
+                            </span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ±{Math.round(electricalSummary.socketMeters)} m&apos;
+                            </span>
+                          </div>
+                        )}
+                        {(electricalFilter === 'all' || electricalFilter === 'heavy') && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-rose-500" />
+                              AC &amp; Pompa ({electricalSummary.acPoints} AC)
+                            </span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ±{Math.round(electricalSummary.heavyMeters)} m&apos;
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Feature 2: Auto-Sync 3D MEP Estimate to Active RAB */}
+                  {onSyncMepToRab && activeMepSyncItems.length > 0 && (
+                    <div className="mt-2.5 border-t border-slate-100 pt-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerMepSync(
+                            activeMepSyncItems,
+                            showPlumbing && showElectrical
+                              ? 'Air & Listrik'
+                              : showElectrical
+                                ? 'Listrik'
+                                : 'Air',
+                          )
+                        }
+                        className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:bg-blue-700"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>
+                          {showPlumbing && showElectrical
+                            ? `Masukkan Air & Listrik (${activeMepSyncItems.length} item)`
+                            : showElectrical
+                              ? `Masukkan Listrik ke RAB (${activeMepSyncItems.length} item)`
+                              : `Masukkan Air ke RAB (${activeMepSyncItems.length} item)`}
+                        </span>
+                      </button>
+                      {mepSyncNotice ? (
+                        <p className="mt-1 text-center text-[10px] font-semibold text-emerald-600">
+                          ✓ {mepSyncNotice}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-center text-[10px] text-slate-400">
+                          Hitung otomatis ke AHSP PUPR (Zero LLM Math)
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
+
+            {/* Subtle Hover Indicator in Orbit Mode */}
+            {!isFps && hoveredElement && !selectedElement && (
+              <div className="pointer-events-none absolute bottom-16 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-blue-200 bg-white/94 px-3 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-md">
+                <MousePointerClick className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span>
+                  Klik <span className="text-[#2563EB]">{INSPECT_ELEMENT_META[hoveredElement].label}</span>{' '}
+                  untuk cek biaya
+                </span>
+              </div>
+            )}
+
+            {/* Interactive 3D Cost Inspector Floating Card (Mini 5D-BIM) */}
+            {activeSummary && (
+              <div
+                className="pointer-events-auto absolute right-3 top-3 z-20 flex max-h-[62vh] w-[330px] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200/95 bg-white/96 shadow-xl backdrop-blur-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${activeSummary.meta.dotColor}`} />
+                      <h4 className="truncate text-xs font-bold text-slate-900">
+                        {activeSummary.meta.label}
+                      </h4>
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                        {activeSummary.rows.length} item
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                      {activeSummary.meta.subtitle}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedElement(null)
+                      setSwapFeedback(null)
+                    }}
+                    className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    title="Tutup Cost Inspector"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {isFps && isPointerLocked && (
+                  <div className="border-b border-blue-100 bg-blue-50/90 px-3.5 py-1.5 text-[10px] font-semibold text-[#2563EB]">
+                    Tekan [CTRL] untuk munculkan kursor &amp; klik tombol
+                  </div>
+                )}
+
+                {/* Element Subtotal & Swap Delta Summary */}
+                <div className="border-b border-slate-100 bg-slate-50/80 px-3.5 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                        Subtotal Elemen
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-sm font-bold text-slate-900">
+                          {activeSummary.rows.length > 0
+                            ? formatIDR(activeSummary.subtotalNumber)
+                            : 'Rp 0'}
+                        </span>
+                        {isRecalculating && (
+                          <Loader2 className="h-3 w-3 animate-spin text-[#2563EB]" />
+                        )}
+                      </div>
+                    </div>
+                    {activeSummary.rows.length > 0 && grandTotalNumber > 0 && (
+                      <div className="text-right">
+                        <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#2563EB]">
+                          {activeSummary.sharePct.toFixed(1)}% dari RAB
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {swapDelta !== null && Math.abs(swapDelta) >= 1 && (
+                    <div
+                      className={`mt-1.5 flex items-center justify-between rounded-lg border px-2 py-1 text-[10px] font-semibold ${
+                        swapDelta < 0
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border-amber-200 bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      <span>Diganti ke {swapFeedback?.toLabel}</span>
+                      <span className="font-mono">
+                        {swapDelta < 0
+                          ? `Hemat ${formatIDR(Math.abs(swapDelta))}`
+                          : `+ ${formatIDR(swapDelta)}`}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Matched RAB Lines + Inline Volume + Quick Swap */}
+                <div className="flex-1 space-y-2 overflow-y-auto p-3">
+                  {activeSummary.rows.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-4 text-center">
+                      <p className="text-xs font-semibold text-slate-700">
+                        Belum ada item di RAB aktif
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {selectedElement === 'plumbing' || selectedElement === 'elektrikal'
+                          ? 'Sinkronkan langsung panjang pipa/kabel & titik instalasi 3D ini ke RAB aktif.'
+                          : `Tambahkan pekerjaan ${activeSummary.meta.label.toLowerCase()} lewat Mandor atau Katalog AHSP untuk menghitung biayanya.`}
+                      </p>
+                      {onSyncMepToRab &&
+                        (selectedElement === 'plumbing' || selectedElement === 'elektrikal') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const syncItems = buildMepSyncItems({
+                                includePlumbing: selectedElement === 'plumbing',
+                                includeElectrical: selectedElement === 'elektrikal',
+                                stories,
+                                plumbingSummary,
+                                electricalSummary,
+                              })
+                              triggerMepSync(
+                                syncItems,
+                                selectedElement === 'plumbing' ? 'Air' : 'Listrik',
+                              )
+                            }}
+                            className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-blue-700"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>
+                              Masukkan Estimasi{' '}
+                              {selectedElement === 'plumbing' ? 'Air' : 'Listrik'} ke RAB
+                            </span>
+                          </button>
+                        )}
+                    </div>
+                  ) : (
+                    activeSummary.rows.map((row) => {
+                      const swapOptions = getQuickSwapOptions(row.item.code, catalog)
+                      return (
+                        <div
+                          key={row.id}
+                          className="rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-2xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#2563EB]">
+                                {row.item.code}
+                              </span>
+                              <p className="mt-1 line-clamp-2 text-[11px] font-semibold leading-snug text-slate-800">
+                                {row.item.name}
+                              </p>
+                            </div>
+                            {onFocusRowInRab && (
+                              <button
+                                type="button"
+                                onClick={() => onFocusRowInRab(row.id)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-[#2563EB]"
+                                title="Buka analisa koefisien AHSP"
+                              >
+                                <Calculator className="h-3 w-3" />
+                                Analisa
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Unit Price + Inline Volume + Line Subtotal */}
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                            <div className="flex items-center gap-1.5">
+                              {onUpdateRowVolume ? (
+                                <input
+                                  type="number"
+                                  min={0.01}
+                                  step={0.5}
+                                  value={row.volume}
+                                  onChange={(e) => {
+                                    const next = Number(e.target.value)
+                                    if (Number.isFinite(next) && next > 0) {
+                                      setSwapFeedback(null)
+                                      onUpdateRowVolume(row.id, next)
+                                    }
+                                  }}
+                                  className="w-16 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-right font-mono text-[11px] font-semibold text-slate-900 focus:border-[#2563EB] focus:outline-none"
+                                />
+                              ) : (
+                                <span className="font-mono text-[11px] font-semibold text-slate-900">
+                                  {row.volume}
+                                </span>
+                              )}
+                              <span className="font-mono text-[10px] text-slate-400">
+                                {row.item.unit}
+                              </span>
+                              {row.unitPrice && (
+                                <span className="font-mono text-[10px] text-slate-400">
+                                  × {row.unitPrice}
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-mono text-[11px] font-bold text-slate-900">
+                              {row.total ?? '—'}
+                            </span>
+                          </div>
+
+                          {/* 2-Way Quick Swap Material Pills */}
+                          {swapOptions.length >= 2 && onSwapRowItem && (
+                            <div className="mt-2 border-t border-slate-100 pt-2">
+                              <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                                <ArrowLeftRight className="h-3 w-3 text-[#2563EB]" />
+                                <span>Quick Swap Material (Zero LLM Math)</span>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {swapOptions.map((opt) => {
+                                  const isCurrent = opt.code === row.item.code
+                                  return (
+                                    <button
+                                      key={opt.code}
+                                      type="button"
+                                      disabled={isCurrent}
+                                      onClick={() => {
+                                        setSwapFeedback({
+                                          beforeTotal: grandTotalNumber,
+                                          toLabel: opt.shortLabel,
+                                        })
+                                        onSwapRowItem(row.id, opt.item)
+                                      }}
+                                      className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${
+                                        isCurrent
+                                          ? 'bg-[#2563EB] text-white shadow-2xs'
+                                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-[#2563EB]'
+                                      }`}
+                                    >
+                                      {opt.shortLabel}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* FPS Center Crosshair, Unlocked Hint, & Door Prompt */}
             {isFps && (
@@ -625,7 +1374,7 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
                 )}
 
                 {!isPointerLocked && (
-                  <div className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-full border border-slate-200/80 bg-white/92 px-3 py-1 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur-md">
+                  <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-slate-200/80 bg-white/92 px-3 py-1 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur-md">
                     Klik layar untuk kontrol mouse penuh · atau geser (drag) untuk menoleh
                   </div>
                 )}
@@ -648,6 +1397,19 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
                           : backBalconyDoorOpen
                             ? 'tutup Pintu Balkon Blkg'
                             : 'buka Pintu Balkon Blkg'}
+                  </div>
+                )}
+
+                {fpsHud.aimedElement && (
+                  <div
+                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full border border-blue-200/90 bg-white/94 px-3 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-md ${
+                      fpsHud.nearDoor ? 'top-[63%]' : 'top-[56%]'
+                    }`}
+                  >
+                    <span className="text-[#2563EB]">
+                      {INSPECT_ELEMENT_META[fpsHud.aimedElement].label}
+                    </span>{' '}
+                    · Klik / [I] cek biaya
                   </div>
                 )}
 
@@ -832,10 +1594,10 @@ export default function HousePreviewModal({ rows, grandTotal, onClose }: HouseMo
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
           <span>
             {isFps
-              ? 'Kontrol FPS: W/A/S/D atau Panah untuk berjalan · Shift lari · C jongkok · E buka/tutup pintu terdekat · 1/2 pindah lantai · ESC melepas kursor. Anda bisa berjalan masuk lewat pintu depan dan menaiki tangga ke Lantai 2.'
+              ? 'Kontrol FPS: W/A/S/D berjalan · Shift lari · C jongkok · E pintu · X mode X-Ray · Klik / [I] cek biaya · CTRL / ESC munculkan kursor.'
               : isTwoStory
-                ? 'Visualisasi arsitektur konseptual dari item RAB yang aktif (bukan gambar kerja/DED). Klik Masuk (FPS) untuk berjalan di dalam bangunan, atau gunakan Utuh · Lt. 2 · Lt. 1.'
-                : 'Visualisasi arsitektur konseptual dari item RAB yang aktif (bukan gambar kerja/DED). Klik Masuk (FPS) untuk masuk melihat interior dalam skala 1:1.'}
+                ? 'Klik elemen bangunan di 3D untuk cek rincian biaya & Quick Swap material (Zero LLM Math). Gunakan Tahap di kanan atas bila perlu.'
+                : 'Klik elemen bangunan di 3D untuk cek rincian biaya & Quick Swap material (Zero LLM Math). Klik Masuk (FPS) untuk berjalan di dalam bangunan.'}
           </span>
         </div>
       </div>

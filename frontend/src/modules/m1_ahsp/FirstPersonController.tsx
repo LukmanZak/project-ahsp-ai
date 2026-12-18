@@ -16,6 +16,8 @@ import {
   PLAYER_RADIUS,
 } from './houseLayout'
 
+import type { InspectableElementId } from './costInspector'
+
 export type DoorId = 'main' | 'backTerrace' | 'balcony' | 'backBalcony'
 
 export interface FpsHudState {
@@ -23,6 +25,7 @@ export interface FpsHudState {
   floor: 1 | 2
   crouched: boolean
   nearDoor: DoorId | null
+  aimedElement: InspectableElementId | null
 }
 
 interface FirstPersonControllerProps {
@@ -40,6 +43,9 @@ interface FirstPersonControllerProps {
   onLockChange: (locked: boolean) => void
   onHudUpdate: (hud: FpsHudState) => void
   onToggleDoor: (door: DoorId) => void
+  onInspectElement?: (el: InspectableElementId) => void
+  mepOnlyInspect?: boolean
+  onToggleXRay?: () => void
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -139,8 +145,11 @@ export function FirstPersonController({
   onLockChange,
   onHudUpdate,
   onToggleDoor,
+  onInspectElement,
+  mepOnlyInspect = false,
+  onToggleXRay,
 }: FirstPersonControllerProps) {
-  const { camera, gl } = useThree()
+  const { camera, gl, scene } = useThree()
   const metrics = useMemo(() => getHouseLayoutMetrics(W, D, stories), [W, D, stories])
   const presets = useMemo(() => getRoomPresets(W, D, stories), [W, D, stories])
 
@@ -160,8 +169,18 @@ export function FirstPersonController({
   const dragRef = useRef({ down: false, lastX: 0, lastY: 0, moved: 0, pointerType: 'mouse' })
   const lastHudRef = useRef<FpsHudState | null>(null)
   const nearDoorRef = useRef<DoorId | null>(null)
+  const aimedElementRef = useRef<InspectableElementId | null>(null)
+  const aimTimerRef = useRef(0)
+  const raycasterRef = useRef<THREE.Raycaster | null>(null)
+  const centerVecRef = useRef<THREE.Vector2 | null>(null)
   const toggleDoorCbRef = useRef(onToggleDoor)
   toggleDoorCbRef.current = onToggleDoor
+  const inspectCbRef = useRef(onInspectElement)
+  inspectCbRef.current = onInspectElement
+  const mepOnlyRef = useRef(mepOnlyInspect)
+  mepOnlyRef.current = mepOnlyInspect
+  const toggleXRayCbRef = useRef(onToggleXRay)
+  toggleXRayCbRef.current = onToggleXRay
 
   // Configure FPS perspective projection on mount
   useEffect(() => {
@@ -243,7 +262,12 @@ export function FirstPersonController({
     }
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (document.pointerLockElement === dom) return
+      if (document.pointerLockElement === dom) {
+        if (e.button === 0 && aimedElementRef.current && inspectCbRef.current) {
+          inspectCbRef.current(aimedElementRef.current)
+        }
+        return
+      }
       dragRef.current = {
         down: true,
         lastX: e.clientX,
@@ -296,6 +320,18 @@ export function FirstPersonController({
         playerRef.current.crouched = !playerRef.current.crouched
       } else if (e.code === 'KeyE' && nearDoorRef.current) {
         toggleDoorCbRef.current(nearDoorRef.current)
+      } else if (e.code === 'KeyX' && toggleXRayCbRef.current) {
+        toggleXRayCbRef.current()
+      } else if (e.code === 'KeyI' && aimedElementRef.current && inspectCbRef.current) {
+        inspectCbRef.current(aimedElementRef.current)
+      } else if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+        if (document.pointerLockElement === dom) {
+          try {
+            document.exitPointerLock()
+          } catch {
+            // Ignore
+          }
+        }
       } else if (e.code === 'Digit1') {
         const f1 = presets.find((r) => r.id === 'living')
         if (f1) {
@@ -548,20 +584,79 @@ export function FirstPersonController({
     }
     nearDoorRef.current = nearDoor
 
+    // Throttled center-screen raycast for 3D Cost Inspector (penetrates ghost walls when mepOnly is active)
+    aimTimerRef.current += dt
+    if (aimTimerRef.current >= 0.12) {
+      aimTimerRef.current = 0
+      if (!raycasterRef.current) {
+        raycasterRef.current = new THREE.Raycaster()
+        raycasterRef.current.far = 16
+      }
+      if (!centerVecRef.current) {
+        centerVecRef.current = new THREE.Vector2(0, 0)
+      }
+
+      const mepOnly = mepOnlyRef.current
+      const findInspectId = (hits: THREE.Intersection[]): InspectableElementId | null => {
+        for (const hit of hits) {
+          let cur: THREE.Object3D | null = hit.object
+          let hitInspectId: InspectableElementId | null = null
+          while (cur) {
+            if (cur.userData && typeof cur.userData.inspectId === 'string') {
+              hitInspectId = cur.userData.inspectId as InspectableElementId
+              break
+            }
+            cur = cur.parent
+          }
+          if (!hitInspectId) continue
+          if (mepOnly && hitInspectId !== 'plumbing' && hitInspectId !== 'elektrikal') {
+            continue
+          }
+          return hitInspectId
+        }
+        return null
+      }
+
+      centerVecRef.current.set(0, 0)
+      raycasterRef.current.setFromCamera(centerVecRef.current, camera)
+      let foundInspectId = findInspectId(raycasterRef.current.intersectObjects(scene.children, true))
+
+      // Slight reticle tolerance when aiming at thin MEP pipes/wires in X-Ray mode
+      if (!foundInspectId && mepOnly) {
+        const offsets: Array<[number, number]> = [
+          [0.025, 0],
+          [-0.025, 0],
+          [0, 0.025],
+          [0, -0.025],
+        ]
+        for (const [ox, oy] of offsets) {
+          centerVecRef.current.set(ox, oy)
+          raycasterRef.current.setFromCamera(centerVecRef.current, camera)
+          foundInspectId = findInspectId(raycasterRef.current.intersectObjects(scene.children, true))
+          if (foundInspectId) break
+        }
+      }
+
+      aimedElementRef.current = foundInspectId
+    }
+
     const zone = getZoneName(p.x, p.z, p.floor, W, D, stories)
+    const aimedElement = aimedElementRef.current
     const prevHud = lastHudRef.current
     if (
       !prevHud ||
       prevHud.zone !== zone ||
       prevHud.floor !== p.floor ||
       prevHud.crouched !== p.crouched ||
-      prevHud.nearDoor !== nearDoor
+      prevHud.nearDoor !== nearDoor ||
+      prevHud.aimedElement !== aimedElement
     ) {
       const nextHud: FpsHudState = {
         zone,
         floor: p.floor,
         crouched: p.crouched,
         nearDoor,
+        aimedElement,
       }
       lastHudRef.current = nextHud
       onHudUpdate(nextHud)

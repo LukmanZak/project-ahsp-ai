@@ -11,6 +11,9 @@ export interface PreviewRow {
   item: AHSPItem
   volume: number
   total?: string
+  totalNumber?: number
+  unitPrice?: string
+  unitPriceNumber?: number
 }
 
 interface Preview3DModalProps {
