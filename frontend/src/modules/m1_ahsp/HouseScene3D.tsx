@@ -1,8 +1,25 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PreviewRow } from './Preview3DModal'
 import { Box, InstancedGrid } from './Model3D'
 import { GroundFloorInterior, UpperFloorInterior } from './HouseInterior'
+import {
+  BASE_Y,
+  FLOOR1_Y,
+  FLOOR2_Y,
+  getFootprint,
+  getHouseLayoutMetrics,
+  type HouseLayoutMetrics,
+  SLAB2_H,
+  SLAB2_Y,
+  WALL1_H,
+  WALL2_H,
+  WALL_T,
+  type WallOpening,
+} from './houseLayout'
+
+export { getFootprint }
 
 /* ---------------- stage detection from RAB ---------------- */
 
@@ -59,8 +76,6 @@ export interface HouseConfig {
   floorTile: [number, number] | null
   stageCounts: Record<StageId, number>
 }
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 export function buildConfig(rows: PreviewRow[]): HouseConfig {
   const counts = Object.fromEntries(STAGES.map((s) => [s.id, 0])) as Record<StageId, number>
@@ -135,27 +150,8 @@ export function buildConfig(rows: PreviewRow[]): HouseConfig {
   }
 }
 
-export function getFootprint(floorArea: number, stories: 1 | 2): { W: number; D: number } {
-  const perFloor = stories === 2 && floorArea > 0 ? floorArea / 2 : floorArea
-  if (perFloor <= 0) {
-    return stories === 2 ? { W: 7.6, D: 6.0 } : { W: 7.4, D: 6.0 }
-  }
-  const minW = stories === 2 ? 5.4 : 4.6
-  const minD = stories === 2 ? 4.6 : 4.0
-  const W = clamp(Math.sqrt(perFloor * 1.28), minW, 11.2)
-  const D = clamp(perFloor / W, minD, 8.8)
-  return { W, D }
-}
-
 /* ---------------- architectural constants ---------------- */
-
-const WALL_T = 0.15
-const BASE_Y = 0.44
-const WALL1_H = 2.85
-const SLAB2_Y = BASE_Y + WALL1_H // 3.29
-const SLAB2_H = 0.18
-const FLOOR2_Y = SLAB2_Y + SLAB2_H // 3.47
-const WALL2_H = 2.75
+// Shared metric dimensions imported from ./houseLayout (1 unit = 1 meter)
 
 /* ---------------- architectural sub-components ---------------- */
 
@@ -222,72 +218,161 @@ function ModernWindow({
       <Box size={[0.045, height - fT * 2, depth * 0.78]} pos={[0, 0, 0]} color={frame} rough={0.4} />
       <Box size={[width + 0.14, 0.05, depth + 0.08]} pos={[0, -height / 2 - 0.02, 0.02]} color="#d6d3d1" rough={0.7} />
       <mesh position={[0, 0, 0]}>
-        <boxGeometry args={[width - fT * 1.6, height - fT * 1.6, depth * 0.35]} />
+        <boxGeometry args={[width - fT * 1.6, height - fT * 1.6, 0.025]} />
         <meshStandardMaterial
-          color={sunset ? '#fef08a' : '#8ec5e8'}
+          color={sunset ? '#fef08a' : '#bae6fd'}
           emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-          emissiveIntensity={sunset ? 1.15 : 0.08}
-          metalness={sunset ? 0.15 : 0.35}
-          roughness={0.12}
+          emissiveIntensity={sunset ? 0.45 : 0.04}
+          transparent
+          opacity={sunset ? 0.36 : 0.24}
+          metalness={0.25}
+          roughness={0.08}
+          depthWrite={false}
         />
       </mesh>
     </group>
   )
 }
 
-function SlidingBalconyDoor({ pos, sunset }: { pos: [number, number, number]; sunset: boolean }) {
+function SlidingBalconyDoor({
+  pos,
+  sunset,
+  width = 1.95,
+  height = 2.15,
+  isOpen = false,
+}: {
+  pos: [number, number, number]
+  sunset: boolean
+  width?: number
+  height?: number
+  isOpen?: boolean
+}) {
   const frame = '#27272a'
-  const w = 1.95
-  const h = 2.15
-  const depth = WALL_T + 0.07
+  const w = width
+  const h = height
+  const depth = WALL_T + 0.06
+  const slideRef = useRef<THREE.Group>(null)
+  const panelW = (w - 0.16) / 2
+  const slideDist = -(panelW - 0.04)
+
+  useFrame((_, dt) => {
+    const g = slideRef.current
+    if (!g) return
+    const targetX = isOpen ? slideDist : 0
+    g.position.x = THREE.MathUtils.lerp(g.position.x, targetX, Math.min(1, dt * 8))
+  })
+
   return (
     <group position={pos}>
       <Box size={[w, 0.07, depth]} pos={[0, h - 0.035, 0]} color={frame} rough={0.4} />
-      <Box size={[w, 0.05, depth]} pos={[0, 0.025, 0]} color={frame} rough={0.4} />
+      <Box size={[w, 0.045, depth]} pos={[0, 0.022, 0]} color={frame} rough={0.4} />
       <Box size={[0.07, h, depth]} pos={[-w / 2 + 0.035, h / 2, 0]} color={frame} rough={0.4} />
       <Box size={[0.07, h, depth]} pos={[w / 2 - 0.035, h / 2, 0]} color={frame} rough={0.4} />
-      <Box size={[0.055, h - 0.1, depth * 0.85]} pos={[0, h / 2, 0]} color={frame} rough={0.4} />
-      <mesh position={[0, h / 2, 0]}>
-        <boxGeometry args={[w - 0.14, h - 0.12, depth * 0.32]} />
-        <meshStandardMaterial
-          color={sunset ? '#fef08a' : '#93c5fd'}
-          emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-          emissiveIntensity={sunset ? 1.15 : 0.1}
-          metalness={sunset ? 0.15 : 0.35}
-          roughness={0.1}
-        />
-      </mesh>
+
+      {/* Left fixed glazed panel */}
+      <group position={[-panelW / 2 - 0.01, 0, -0.015]}>
+        <Box size={[0.04, h - 0.1, 0.045]} pos={[panelW / 2 - 0.02, h / 2, 0]} color={frame} rough={0.4} />
+        <mesh position={[0, h / 2, 0]}>
+          <boxGeometry args={[panelW - 0.04, h - 0.14, 0.02]} />
+          <meshStandardMaterial
+            color={sunset ? '#fef08a' : '#bae6fd'}
+            emissive={sunset ? '#f59e0b' : '#1e3a5f'}
+            emissiveIntensity={sunset ? 0.45 : 0.04}
+            transparent
+            opacity={sunset ? 0.36 : 0.24}
+            metalness={0.25}
+            roughness={0.08}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Right sliding glazed panel */}
+      <group ref={slideRef} position={[0, 0, 0.02]}>
+        <group position={[panelW / 2 + 0.01, 0, 0]}>
+          <Box size={[0.04, h - 0.1, 0.045]} pos={[-panelW / 2 + 0.02, h / 2, 0]} color={frame} rough={0.4} />
+          <Box size={[0.025, 0.26, 0.06]} pos={[-panelW / 2 + 0.06, 1.05, 0]} color="#e2e8f0" rough={0.25} />
+          <mesh position={[0, h / 2, 0]}>
+            <boxGeometry args={[panelW - 0.04, h - 0.14, 0.02]} />
+            <meshStandardMaterial
+              color={sunset ? '#fef08a' : '#bae6fd'}
+              emissive={sunset ? '#f59e0b' : '#1e3a5f'}
+              emissiveIntensity={sunset ? 0.45 : 0.04}
+              transparent
+              opacity={sunset ? 0.36 : 0.24}
+              metalness={0.25}
+              roughness={0.08}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      </group>
     </group>
   )
 }
 
-function MainDoor({ pos, sunset }: { pos: [number, number, number]; sunset: boolean }) {
+function MainDoor({
+  pos,
+  sunset,
+  isOpen = false,
+}: {
+  pos: [number, number, number]
+  sunset: boolean
+  isOpen?: boolean
+}) {
   const frame = '#27272a'
   const h = 2.2
   const w = 1.38
   const depth = WALL_T + 0.08
+  const leafRef = useRef<THREE.Group>(null)
+
+  useFrame((_, dt) => {
+    const g = leafRef.current
+    if (!g) return
+    const targetRot = isOpen ? 1.5 : 0
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, targetRot, Math.min(1, dt * 8))
+  })
+
   return (
     <group position={pos}>
       <Box size={[w, 0.07, depth]} pos={[0, h - 0.035, 0]} color={frame} rough={0.4} />
       <Box size={[0.07, h, depth]} pos={[-w / 2 + 0.035, h / 2, 0]} color={frame} rough={0.4} />
       <Box size={[0.07, h, depth]} pos={[w / 2 - 0.035, h / 2, 0]} color={frame} rough={0.4} />
       <Box size={[0.05, h - 0.07, depth * 0.8]} pos={[0.3, h / 2, 0]} color={frame} rough={0.4} />
-      <Box size={[0.88, h - 0.08, depth * 0.65]} pos={[-0.17, (h - 0.08) / 2 + 0.01, 0]} color="#2563eb" rough={0.48} />
-      {[0.55, 1.05, 1.55].map((gy) => (
-        <Box key={gy} size={[0.78, 0.018, depth * 0.72]} pos={[-0.17, gy, 0.005]} color="#1d4ed8" rough={0.55} />
-      ))}
-      <mesh position={[0.16, 1.08, depth * 0.42]} castShadow>
-        <boxGeometry args={[0.028, 0.42, 0.04]} />
-        <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.22} />
-      </mesh>
+
+      {/* Hinged door leaf (swings inward on left hinge) */}
+      <group ref={leafRef} position={[-0.61, 0, 0]}>
+        <Box
+          size={[0.88, h - 0.08, depth * 0.52]}
+          pos={[0.44, (h - 0.08) / 2 + 0.01, 0]}
+          color="#2563eb"
+          rough={0.48}
+        />
+        {[0.55, 1.05, 1.55].map((gy) => (
+          <Box key={gy} size={[0.78, 0.018, depth * 0.58]} pos={[0.44, gy, 0.004]} color="#1d4ed8" rough={0.55} />
+        ))}
+        <mesh position={[0.77, 1.08, depth * 0.34]} castShadow>
+          <boxGeometry args={[0.028, 0.42, 0.04]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.22} />
+        </mesh>
+        <mesh position={[0.77, 1.08, -depth * 0.34]} castShadow>
+          <boxGeometry args={[0.028, 0.42, 0.04]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.22} />
+        </mesh>
+      </group>
+
+      {/* Transparent sidelight window */}
       <mesh position={[0.48, h / 2, 0]}>
-        <boxGeometry args={[0.3, h - 0.14, depth * 0.35]} />
+        <boxGeometry args={[0.3, h - 0.14, 0.025]} />
         <meshStandardMaterial
-          color={sunset ? '#fef08a' : '#93c5fd'}
+          color={sunset ? '#fef08a' : '#bae6fd'}
           emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-          emissiveIntensity={sunset ? 1.1 : 0.1}
+          emissiveIntensity={sunset ? 0.42 : 0.04}
+          transparent
+          opacity={sunset ? 0.36 : 0.24}
           metalness={0.25}
-          roughness={0.12}
+          roughness={0.08}
+          depthWrite={false}
         />
       </mesh>
       <group position={[-w / 2 - 0.22, 1.82, depth * 0.52]}>
@@ -306,38 +391,81 @@ function MainDoor({ pos, sunset }: { pos: [number, number, number]; sunset: bool
   )
 }
 
+function ParkedCar({ pos }: { pos: [number, number, number] }) {
+  return (
+    <group position={pos}>
+      {/* Lower body */}
+      <Box size={[1.56, 0.56, 3.65]} pos={[0, 0.44, 0]} color="#f8fafc" rough={0.28} />
+      {/* Front bumper & grille */}
+      <Box size={[1.52, 0.24, 0.12]} pos={[0, 0.34, 1.84]} color="#e2e8f0" rough={0.35} />
+      <Box size={[0.88, 0.14, 0.05]} pos={[0, 0.36, 1.89]} color="#1e293b" rough={0.4} />
+      {/* Cabin & tinted glasshouse */}
+      <Box size={[1.38, 0.48, 1.95]} pos={[0, 0.94, -0.15]} color="#f1f5f9" rough={0.25} />
+      <Box size={[1.41, 0.36, 1.65]} pos={[0, 0.93, -0.15]} color="#0f172a" rough={0.12} />
+      {/* Windshield & rear glass */}
+      <Box size={[1.28, 0.38, 0.08]} pos={[0, 0.89, 0.84]} rot={[-0.45, 0, 0]} color="#1e293b" rough={0.1} />
+      <Box size={[1.26, 0.34, 0.08]} pos={[0, 0.9, -1.12]} rot={[0.4, 0, 0]} color="#1e293b" rough={0.1} />
+      {/* Headlights & taillights */}
+      {[-0.56, 0.56].map((hx) => (
+        <group key={hx}>
+          <Box size={[0.24, 0.11, 0.04]} pos={[hx, 0.52, 1.83]} color="#fef9c3" rough={0.15} />
+          <Box size={[0.26, 0.11, 0.04]} pos={[hx, 0.54, -1.83]} color="#dc2626" rough={0.2} />
+        </group>
+      ))}
+      {/* 4 Wheels */}
+      {[
+        [-0.78, 1.12],
+        [0.78, 1.12],
+        [-0.78, -1.12],
+        [0.78, -1.12],
+      ].map(([wx, wz], i) => (
+        <group key={i} position={[wx, 0.28, wz]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.28, 0.28, 0.18, 16]} />
+            <meshStandardMaterial color="#18181b" roughness={0.85} />
+          </mesh>
+          <mesh>
+            <cylinderGeometry args={[0.16, 0.16, 0.2, 12]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.25} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
 function TropicalPorch({
-  W,
-  D,
+  m,
   finished,
   sunset,
   isTwoStory,
   showUpperFloor,
 }: {
-  W: number
-  D: number
+  m: HouseLayoutMetrics
   finished: boolean
   sunset: boolean
   isTwoStory: boolean
   showUpperFloor: boolean
 }) {
-  const porchW = Math.min(W * 0.62, 4.6)
-  const porchD = 1.55
-  const porchX = W * 0.14
-  const frontZ = D / 2
+  const porchW = m.porch.w
+  const porchD = m.porch.d
+  const porchX = m.porch.x
+  const frontZ = m.halfD
   const canopyY = isTwoStory ? SLAB2_Y + SLAB2_H / 2 : BASE_Y + WALL1_H - 0.14
 
   return (
     <group>
+      {/* Teras Depan slab (Right bay flush beside Carport) */}
       <Box
         size={[porchW, BASE_Y - 0.04, porchD]}
         pos={[porchX, (BASE_Y - 0.04) / 2, frontZ + porchD / 2]}
         color={finished ? '#d9b991' : '#b8b4ac'}
         rough={0.72}
       />
+      {/* Entrance step */}
       <Box
-        size={[1.65, BASE_Y * 0.48, 0.38]}
-        pos={[porchX - porchW * 0.12, BASE_Y * 0.24, frontZ + porchD + 0.18]}
+        size={[m.porch.stepW, BASE_Y * 0.48, 0.36]}
+        pos={[m.porch.stepX, BASE_Y * 0.24, frontZ + porchD + 0.17]}
         color="#d9b991"
         rough={0.75}
       />
@@ -347,8 +475,8 @@ function TropicalPorch({
           {(!isTwoStory || showUpperFloor) && (
             <>
               <Box
-                size={[porchW + 0.35, 0.18, porchD + 0.35]}
-                pos={[porchX, canopyY, frontZ + porchD / 2 + 0.1]}
+                size={[porchW + 0.18, 0.18, porchD + 0.24]}
+                pos={[porchX, canopyY, frontZ + porchD / 2 + 0.06]}
                 color="#27272a"
                 rough={0.55}
               />
@@ -359,23 +487,25 @@ function TropicalPorch({
             </>
           )}
 
+          {/* Stone column between Carport and Teras Depan */}
           <Box
-            size={[0.36, WALL1_H - 0.16, 0.36]}
-            pos={[porchX - porchW / 2 + 0.18, BASE_Y + (WALL1_H - 0.16) / 2, frontZ + porchD - 0.18]}
+            size={[0.34, WALL1_H - 0.16, 0.34]}
+            pos={[m.porch.colX, BASE_Y + (WALL1_H - 0.16) / 2, m.porch.colZ]}
             color="#57534e"
             rough={0.92}
           />
           {[0.8, 1.35, 1.9, 2.45].map((yOff) => (
             <Box
               key={yOff}
-              size={[0.38, 0.025, 0.38]}
-              pos={[porchX - porchW / 2 + 0.18, BASE_Y + yOff, frontZ + porchD - 0.18]}
+              size={[0.36, 0.025, 0.36]}
+              pos={[m.porch.colX, BASE_Y + yOff, m.porch.colZ]}
               color="#3f3b37"
               rough={0.9}
             />
           ))}
 
-          {Array.from({ length: 6 }, (_, i) => (
+          {/* Timber accent slats on right edge of porch */}
+          {Array.from({ length: 5 }, (_, i) => (
             <Box
               key={i}
               size={[0.045, WALL1_H - 0.18, 0.085]}
@@ -389,28 +519,29 @@ function TropicalPorch({
             />
           ))}
 
+          {/* Floor 2 Front Balcony glass railing directly over Teras Depan */}
           {isTwoStory && showUpperFloor && (
-            <group position={[porchX, FLOOR2_Y, frontZ + porchD / 2 + 0.1]}>
-              <Box size={[porchW + 0.28, 0.045, 0.05]} pos={[0, 0.96, (porchD + 0.24) / 2]} color="#1e293b" rough={0.35} />
-              <mesh position={[0, 0.48, (porchD + 0.24) / 2]}>
-                <boxGeometry args={[porchW + 0.24, 0.9, 0.025]} />
-                <meshStandardMaterial color="#bae6fd" transparent opacity={0.42} roughness={0.1} metalness={0.2} />
+            <group position={[porchX, FLOOR2_Y, frontZ + porchD / 2 + 0.04]}>
+              <Box size={[porchW + 0.16, 0.045, 0.05]} pos={[0, 0.96, (porchD + 0.08) / 2]} color="#1e293b" rough={0.35} />
+              <mesh position={[0, 0.48, (porchD + 0.08) / 2]}>
+                <boxGeometry args={[porchW + 0.12, 0.9, 0.025]} />
+                <meshStandardMaterial color="#bae6fd" transparent opacity={0.4} roughness={0.1} metalness={0.2} depthWrite={false} />
               </mesh>
               {[-1, 1].map((side) => (
                 <group key={side}>
                   <Box
-                    size={[0.05, 0.045, porchD + 0.26]}
-                    pos={[side * (porchW / 2 + 0.12), 0.96, 0]}
+                    size={[0.05, 0.045, porchD + 0.08]}
+                    pos={[side * (porchW / 2 + 0.06), 0.96, 0]}
                     color="#1e293b"
                     rough={0.35}
                   />
-                  <mesh position={[side * (porchW / 2 + 0.12), 0.48, 0]}>
-                    <boxGeometry args={[0.025, 0.9, porchD + 0.22]} />
-                    <meshStandardMaterial color="#bae6fd" transparent opacity={0.42} roughness={0.1} metalness={0.2} />
+                  <mesh position={[side * (porchW / 2 + 0.06), 0.48, 0]}>
+                    <boxGeometry args={[0.025, 0.9, porchD + 0.06]} />
+                    <meshStandardMaterial color="#bae6fd" transparent opacity={0.4} roughness={0.1} metalness={0.2} depthWrite={false} />
                   </mesh>
                   <Box
                     size={[0.055, 0.98, 0.055]}
-                    pos={[side * (porchW / 2 + 0.12), 0.49, (porchD + 0.24) / 2]}
+                    pos={[side * (porchW / 2 + 0.06), 0.49, (porchD + 0.08) / 2]}
                     color="#1e293b"
                     rough={0.35}
                   />
@@ -425,60 +556,105 @@ function TropicalPorch({
 }
 
 function SiteEnvironment({
-  W,
-  D,
+  m,
   earthStage,
   landscaped,
 }: {
-  W: number
-  D: number
+  m: HouseLayoutMetrics
   earthStage: boolean
   landscaped: boolean
 }) {
-  const padW = W + 6.4
-  const padD = D + 6.8
-  const frontZ = D / 2
+  const padW = m.W + 3.4
+  const frontExt = m.carport.d + 0.35
+  const backExt = m.backGarden.d + 0.35
+  const padD = m.D + frontExt + backExt
+  const padZ = (frontExt - backExt) / 2
+  const frontZ = m.halfD
 
   return (
     <group>
-      <Box size={[padW + 0.35, 0.32, padD + 0.35]} pos={[0, -0.18, 0.45]} color="#e5e7eb" rough={0.6} />
+      {/* Plinth base & site lot */}
+      <Box size={[padW + 0.3, 0.32, padD + 0.3]} pos={[0, -0.18, padZ]} color="#e5e7eb" rough={0.6} />
       <Box
         size={[padW, 0.08, padD]}
-        pos={[0, -0.02, 0.45]}
+        pos={[0, -0.02, padZ]}
         color={landscaped ? '#7fa662' : earthStage ? '#9a7a56' : '#8fb074'}
         rough={0.96}
       />
       {earthStage && !landscaped && (
-        <Box size={[W + 1.2, 0.05, D + 1.2]} pos={[0, 0.03, 0]} color="#dcc58c" rough={1} />
+        <Box size={[m.W + 0.8, 0.05, m.D + 0.8]} pos={[0, 0.03, 0]} color="#dcc58c" rough={1} />
       )}
+
+      {/* Carport slab (always visible once pondasi/site takes shape) */}
+      <Box
+        size={[m.carport.w, 0.06, m.carport.d]}
+        pos={[m.carport.x, 0.03, frontZ + m.carport.d / 2]}
+        color="#cbd5e1"
+        rough={0.85}
+      />
+
       {landscaped && (
         <>
+          {/* Parked 3D Car inside Carport */}
+          <ParkedCar pos={[m.carport.x, 0.05, frontZ + 2.02]} />
+
+          {/* Modern Carport Steel + Glass Canopy */}
+          <group position={[m.carport.x, BASE_Y + WALL1_H - 0.12, frontZ + (m.carport.d - 0.25) / 2]}>
+            <Box size={[m.carport.w - 0.08, 0.06, m.carport.d - 0.25]} pos={[0, 0, 0]} color="#1e293b" rough={0.45} />
+            <mesh position={[0, 0.035, 0]}>
+              <boxGeometry args={[m.carport.w - 0.2, 0.02, m.carport.d - 0.35]} />
+              <meshStandardMaterial color="#94a3b8" transparent opacity={0.45} roughness={0.15} metalness={0.3} depthWrite={false} />
+            </mesh>
+          </group>
           <Box
-            size={[Math.max(2.6, W * 0.38), 0.06, 3.1]}
-            pos={[-W * 0.32, 0.03, frontZ + 1.75]}
-            color="#cbd5e1"
-            rough={0.85}
+            size={[0.09, BASE_Y + WALL1_H - 0.15, 0.09]}
+            pos={[-m.halfW + 0.12, (BASE_Y + WALL1_H - 0.15) / 2, frontZ + m.carport.d - 0.3]}
+            color="#1e293b"
+            rough={0.4}
           />
-          {[0, 1, 2].map((idx) => (
+          <Box
+            size={[0.09, BASE_Y + WALL1_H - 0.15, 0.09]}
+            pos={[m.leftRoomX - 0.12, (BASE_Y + WALL1_H - 0.15) / 2, frontZ + m.carport.d - 0.3]}
+            color="#1e293b"
+            rough={0.4}
+          />
+
+          {/* Taman Depan stepping stones + planter */}
+          {[0, 1, 2, 3].map((idx) => (
             <Box
               key={idx}
-              size={[1.15, 0.05, 0.42]}
-              pos={[W * 0.06, 0.03, frontZ + 2.25 + idx * 0.62]}
+              size={[1.2, 0.05, 0.42]}
+              pos={[m.porch.stepX, 0.03, frontZ + m.porch.d + 0.65 + idx * 0.62]}
               color="#e7e5e4"
               rough={0.8}
             />
           ))}
           <Box
-            size={[Math.max(1.8, W * 0.32), 0.28, 0.55]}
-            pos={[W * 0.34, 0.14, frontZ + 2.05]}
+            size={[Math.max(1.5, m.porch.w * 0.42), 0.28, 0.48]}
+            pos={[m.halfW - 0.95, 0.14, frontZ + m.porch.d + 0.45]}
             color="#57534e"
             rough={0.85}
           />
-          <Shrub pos={[W * 0.26, 0.26, frontZ + 2.05]} scale={0.85} />
-          <Shrub pos={[W * 0.41, 0.26, frontZ + 2.02]} scale={0.75} />
-          <ArchTree pos={[W / 2 + 1.75, 0.02, frontZ + 1.45]} scale={1.08} />
-          <ArchTree pos={[-W / 2 - 1.85, 0.02, -D / 2 + 0.6]} scale={0.95} />
-          <Shrub pos={[-W / 2 - 1.3, 0.02, frontZ + 0.4]} scale={1.1} />
+          <Shrub pos={[m.halfW - 1.25, 0.26, frontZ + m.porch.d + 0.45]} scale={0.85} />
+          <Shrub pos={[m.halfW - 0.65, 0.26, frontZ + m.porch.d + 0.45]} scale={0.75} />
+          <ArchTree pos={[m.halfW + 0.65, 0.02, frontZ + 2.85]} scale={1.0} />
+          <Shrub pos={[-m.halfW - 0.65, 0.02, frontZ + 1.2]} scale={1.0} />
+
+          {/* Taman Belakang: Perimeter fence wall + corner water pond + plants */}
+          <Box size={[m.W + 0.16, 1.35, 0.12]} pos={[0, 0.675, -m.halfD - m.backGarden.d]} color="#e2e8f0" rough={0.8} />
+          <Box size={[0.12, 1.35, m.backGarden.d]} pos={[-m.halfW - 0.02, 0.675, m.backGarden.zCenter]} color="#e2e8f0" rough={0.8} />
+          <Box size={[0.12, 1.35, m.backGarden.d]} pos={[m.halfW + 0.02, 0.675, m.backGarden.zCenter]} color="#e2e8f0" rough={0.8} />
+
+          {/* Back-left corner decorative koi pond */}
+          <group position={[-m.halfW + 0.72, 0.04, -m.halfD - m.backGarden.d + 0.62]}>
+            <Box size={[1.25, 0.14, 1.05]} pos={[0, 0.04, 0]} color="#64748b" rough={0.85} />
+            <mesh position={[0, 0.1, 0]}>
+              <boxGeometry args={[1.08, 0.04, 0.88]} />
+              <meshStandardMaterial color="#38bdf8" roughness={0.12} metalness={0.25} />
+            </mesh>
+          </group>
+          <Shrub pos={[m.halfW - 0.55, 0.02, -m.halfD - 0.65]} scale={0.95} />
+          <ArchTree pos={[m.halfW + 0.75, 0.02, -m.halfD - 0.35]} scale={0.88} />
         </>
       )}
     </group>
@@ -494,74 +670,265 @@ function WallBricks({ len, baseY, wallH, color }: { len: number; baseY: number; 
   )
 }
 
+interface WallPiece {
+  cx: number
+  w: number
+  y0: number
+  h: number
+  allowBricks: boolean
+}
+
+function SegmentedWall({
+  len,
+  baseY,
+  wallH,
+  openings,
+  finished,
+  outerColor,
+  brickColor,
+  interiorColor,
+  inward,
+  trimEnds = 0,
+}: {
+  len: number
+  baseY: number
+  wallH: number
+  openings: WallOpening[]
+  finished: boolean
+  outerColor: string
+  brickColor: string
+  interiorColor: string | null
+  inward: number
+  trimEnds?: number
+}) {
+  const pieces = useMemo<WallPiece[]>(() => {
+    const out: WallPiece[] = []
+    const half = len / 2
+    const sorted = [...openings].sort((a, b) => a.cx - a.width / 2 - (b.cx - b.width / 2))
+    let cursor = -half
+
+    for (const op of sorted) {
+      const left = Math.max(-half, op.cx - op.width / 2)
+      const right = Math.min(half, op.cx + op.width / 2)
+      if (left - cursor > 0.02) {
+        const w = left - cursor
+        out.push({ cx: (cursor + left) / 2, w, y0: 0, h: wallH, allowBricks: w >= 0.45 })
+      }
+      const opW = Math.max(0.02, right - left)
+      if (op.bottomY > 0.02) {
+        out.push({ cx: (left + right) / 2, w: opW, y0: 0, h: op.bottomY, allowBricks: opW >= 0.45 && op.bottomY >= 0.45 })
+      }
+      const topEnd = op.bottomY + op.height
+      if (wallH - topEnd > 0.02) {
+        out.push({
+          cx: (left + right) / 2,
+          w: opW,
+          y0: topEnd,
+          h: wallH - topEnd,
+          allowBricks: false,
+        })
+      }
+      cursor = Math.max(cursor, right)
+    }
+
+    if (half - cursor > 0.02) {
+      const w = half - cursor
+      out.push({ cx: (cursor + half) / 2, w, y0: 0, h: wallH, allowBricks: w >= 0.45 })
+    }
+    return out
+  }, [len, wallH, openings])
+
+  return (
+    <group>
+      {pieces.map((p, idx) => {
+        const paintMin = -len / 2 + trimEnds
+        const paintMax = len / 2 - trimEnds
+        const segLeft = Math.max(paintMin, p.cx - p.w / 2)
+        const segRight = Math.min(paintMax, p.cx + p.w / 2)
+        const paintW = segRight - segLeft
+        const paintCx = (segLeft + segRight) / 2
+
+        return (
+          <group key={idx}>
+            {finished ? (
+              <Box
+                size={[p.w, p.h, WALL_T + 0.015]}
+                pos={[p.cx, baseY + p.y0 + p.h / 2, 0]}
+                color={outerColor}
+                rough={0.68}
+              />
+            ) : p.allowBricks ? (
+              <group position={[p.cx, 0, 0]}>
+                <WallBricks len={p.w} baseY={baseY + p.y0} wallH={p.h} color={brickColor} />
+              </group>
+            ) : (
+              <Box
+                size={[p.w, p.h, WALL_T]}
+                pos={[p.cx, baseY + p.y0 + p.h / 2, 0]}
+                color={brickColor}
+                rough={0.85}
+              />
+            )}
+            {finished && interiorColor && paintW > 0.04 && p.h > 0.04 && (
+              <Box
+                size={[paintW, p.h - 0.02, 0.018]}
+                pos={[paintCx, baseY + p.y0 + p.h / 2, inward * (WALL_T / 2 + 0.015)]}
+                color={interiorColor}
+                rough={0.72}
+              />
+            )}
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
 function GroundWalls({
   W,
   D,
+  m,
   cfg,
   finished,
   sunset,
   isTwoStory,
   showUpperFloor,
+  mainDoorOpen,
+  backTerraceDoorOpen,
 }: {
   W: number
   D: number
+  m: HouseLayoutMetrics
   cfg: HouseConfig
   finished: boolean
   sunset: boolean
   isTwoStory: boolean
   showUpperFloor: boolean
+  mainDoorOpen: boolean
+  backTerraceDoorOpen: boolean
 }) {
   const outer = cfg.exteriorColor ?? '#f4f0e8'
-  const sides: Array<{ pos: [number, number, number]; rot: number; len: number; inward: number }> = [
-    { pos: [0, 0, D / 2], rot: 0, len: W + WALL_T, inward: -1 },
-    { pos: [0, 0, -D / 2], rot: 0, len: W + WALL_T, inward: 1 },
-    { pos: [W / 2, 0, 0], rot: Math.PI / 2, len: D, inward: -1 },
-    { pos: [-W / 2, 0, 0], rot: Math.PI / 2, len: D, inward: 1 },
+  const { backRightWallCx, backRightWallLen, leftMainWallCz, leftMainWallLen, backTerraceWallCx, backTerraceWallLen } =
+    m.wallSpans
+
+  const sides: Array<{
+    pos: [number, number, number]
+    rot: number
+    len: number
+    inward: number
+    openings: WallOpening[]
+    trimEnds: number
+  }> = [
+    { pos: [0, 0, D / 2], rot: 0, len: W + WALL_T, inward: -1, openings: m.openings.groundFront, trimEnds: WALL_T + 0.02 },
+    { pos: [backRightWallCx, 0, -D / 2], rot: 0, len: backRightWallLen, inward: 1, openings: m.openings.groundBackRight, trimEnds: 0.02 },
+    { pos: [backTerraceWallCx, 0, m.zBackTerraceFront], rot: 0, len: backTerraceWallLen, inward: 1, openings: m.openings.groundBackTerrace, trimEnds: 0.02 },
+    { pos: [W / 2, 0, 0], rot: Math.PI / 2, len: D - WALL_T, inward: -1, openings: m.openings.groundRight, trimEnds: 0.01 },
+    { pos: [-W / 2, 0, leftMainWallCz], rot: Math.PI / 2, len: leftMainWallLen, inward: 1, openings: m.openings.groundLeft, trimEnds: 0.01 },
   ]
+
+  const doorLeftEdge = m.mainDoor.cx - m.mainDoor.width / 2
+  const doorRightEdge = m.mainDoor.cx + m.mainDoor.width / 2
+  const frontLeftSpan = doorLeftEdge - (-W / 2 - WALL_T / 2 - 0.02)
+  const frontRightSpan = (W / 2 + WALL_T / 2 + 0.02) - doorRightEdge
 
   return (
     <group>
       {sides.map((s, i) => (
         <group key={i} position={s.pos} rotation={[0, s.rot, 0]}>
-          {finished ? (
-            <Box
-              size={[s.len, WALL1_H, WALL_T + 0.02]}
-              pos={[0, BASE_Y + WALL1_H / 2, 0]}
-              color={outer}
-              rough={0.68}
-            />
-          ) : (
-            <WallBricks len={s.len} baseY={BASE_Y} wallH={WALL1_H} color={cfg.wallColor} />
-          )}
-          {finished && cfg.interiorColor && (
-            <Box
-              size={[s.len - 0.24, WALL1_H - 0.06, 0.02]}
-              pos={[0, BASE_Y + WALL1_H / 2, s.inward * (WALL_T / 2 + 0.018)]}
-              color={cfg.interiorColor}
-              rough={0.7}
-            />
-          )}
+          <SegmentedWall
+            len={s.len}
+            baseY={BASE_Y}
+            wallH={WALL1_H}
+            openings={s.openings}
+            finished={finished}
+            outerColor={outer}
+            brickColor={cfg.wallColor}
+            interiorColor={cfg.interiorColor}
+            inward={s.inward}
+            trimEnds={s.trimEnds}
+          />
         </group>
       ))}
 
       {finished && (
         <>
-          <Box size={[W + WALL_T + 0.06, 0.24, 0.03]} pos={[0, BASE_Y + 0.12, D / 2 + WALL_T / 2 + 0.015]} color="#64748b" rough={0.85} />
-          <Box size={[W + WALL_T + 0.06, 0.24, 0.03]} pos={[0, BASE_Y + 0.12, -D / 2 - WALL_T / 2 - 0.015]} color="#64748b" rough={0.85} />
+          {frontLeftSpan > 0.1 && (
+            <Box
+              size={[frontLeftSpan, 0.24, 0.03]}
+              pos={[doorLeftEdge - frontLeftSpan / 2, BASE_Y + 0.12, D / 2 + WALL_T / 2 + 0.015]}
+              color="#64748b"
+              rough={0.85}
+            />
+          )}
+          {frontRightSpan > 0.1 && (
+            <Box
+              size={[frontRightSpan, 0.24, 0.03]}
+              pos={[doorRightEdge + frontRightSpan / 2, BASE_Y + 0.12, D / 2 + WALL_T / 2 + 0.015]}
+              color="#64748b"
+              rough={0.85}
+            />
+          )}
+          <Box
+            size={[backRightWallLen, 0.24, 0.03]}
+            pos={[backRightWallCx, BASE_Y + 0.12, -D / 2 - WALL_T / 2 - 0.015]}
+            color="#64748b"
+            rough={0.85}
+          />
         </>
       )}
 
-      <MainDoor pos={[W * 0.06, BASE_Y, D / 2]} sunset={sunset} />
-      <ModernWindow pos={[-W * 0.3, BASE_Y + 1.52, D / 2]} width={1.45} height={1.35} sunset={sunset} />
-      <ModernWindow pos={[W * 0.35, BASE_Y + 1.52, D / 2]} width={1.05} height={1.35} sunset={sunset} />
-      <ModernWindow pos={[W * 0.24, BASE_Y + 1.52, -D / 2]} width={1.5} height={1.25} sunset={sunset} />
-      <ModernWindow pos={[-W * 0.3, BASE_Y + 1.52, -D / 2]} width={1.1} height={1.25} sunset={sunset} />
-      <ModernWindow pos={[W / 2, BASE_Y + 1.52, 0]} rotY={Math.PI / 2} width={1.45} height={1.2} sunset={sunset} />
-      <ModernWindow pos={[-W / 2, BASE_Y + 1.52, 0]} rotY={Math.PI / 2} width={1.45} height={1.2} sunset={sunset} />
+      <MainDoor pos={[m.mainDoor.cx, BASE_Y, D / 2]} sunset={sunset} isOpen={mainDoorOpen} />
+      <SlidingBalconyDoor
+        pos={[m.backTerraceDoor.cx, BASE_Y, m.zBackTerraceFront]}
+        width={m.backTerraceDoor.width}
+        height={m.backTerraceDoor.height}
+        sunset={sunset}
+        isOpen={backTerraceDoorOpen}
+      />
+
+      {m.openings.groundFront
+        .filter((o) => o.bottomY > 0)
+        .map((win, idx) => (
+          <ModernWindow
+            key={`gf-${idx}`}
+            pos={[win.cx, BASE_Y + win.bottomY + win.height / 2, D / 2]}
+            width={win.width}
+            height={win.height}
+            sunset={sunset}
+          />
+        ))}
+      {m.openings.groundBackRight.map((win, idx) => (
+        <ModernWindow
+          key={`gbr-${idx}`}
+          pos={[backRightWallCx + win.cx, BASE_Y + win.bottomY + win.height / 2, -D / 2]}
+          width={win.width}
+          height={win.height}
+          sunset={sunset}
+        />
+      ))}
+      {m.openings.groundRight.map((win, idx) => (
+        <ModernWindow
+          key={`gr-${idx}`}
+          pos={[W / 2, BASE_Y + win.bottomY + win.height / 2, -win.cx]}
+          rotY={Math.PI / 2}
+          width={win.width}
+          height={win.height}
+          sunset={sunset}
+        />
+      ))}
+      {m.openings.groundLeft.map((win, idx) => (
+        <ModernWindow
+          key={`gl-${idx}`}
+          pos={[-W / 2, BASE_Y + win.bottomY + win.height / 2, leftMainWallCz - win.cx]}
+          rotY={Math.PI / 2}
+          width={win.width}
+          height={win.height}
+          sunset={sunset}
+        />
+      ))}
 
       <TropicalPorch
-        W={W}
-        D={D}
+        m={m}
         finished={finished}
         sunset={sunset}
         isTwoStory={isTwoStory}
@@ -574,46 +941,60 @@ function GroundWalls({
 function UpperStoryWalls({
   W,
   D,
+  m,
   cfg,
   finished,
   sunset,
+  balconyDoorOpen,
+  backBalconyDoorOpen,
 }: {
   W: number
   D: number
+  m: HouseLayoutMetrics
   cfg: HouseConfig
   finished: boolean
   sunset: boolean
+  balconyDoorOpen: boolean
+  backBalconyDoorOpen: boolean
 }) {
   const outer = cfg.exteriorColor ?? '#f4f0e8'
-  const sides: Array<{ pos: [number, number, number]; rot: number; len: number; inward: number }> = [
-    { pos: [0, 0, D / 2], rot: 0, len: W + WALL_T, inward: -1 },
-    { pos: [0, 0, -D / 2], rot: 0, len: W + WALL_T, inward: 1 },
-    { pos: [W / 2, 0, 0], rot: Math.PI / 2, len: D, inward: -1 },
-    { pos: [-W / 2, 0, 0], rot: Math.PI / 2, len: D, inward: 1 },
+  const { backRightWallCx, backRightWallLen, leftMainWallCz, leftMainWallLen, backTerraceWallCx, backTerraceWallLen } =
+    m.wallSpans
+
+  const sides: Array<{
+    pos: [number, number, number]
+    rot: number
+    len: number
+    inward: number
+    openings: WallOpening[]
+    trimEnds: number
+  }> = [
+    { pos: [0, 0, D / 2], rot: 0, len: W + WALL_T, inward: -1, openings: m.openings.upperFront, trimEnds: WALL_T + 0.02 },
+    { pos: [backRightWallCx, 0, -D / 2], rot: 0, len: backRightWallLen, inward: 1, openings: m.openings.upperBackRight, trimEnds: 0.02 },
+    { pos: [backTerraceWallCx, 0, m.zBackTerraceFront], rot: 0, len: backTerraceWallLen, inward: 1, openings: m.openings.upperBackBalcony, trimEnds: 0.02 },
+    { pos: [W / 2, 0, 0], rot: Math.PI / 2, len: D - WALL_T, inward: -1, openings: m.openings.upperRight, trimEnds: 0.01 },
+    { pos: [-W / 2, 0, leftMainWallCz], rot: Math.PI / 2, len: leftMainWallLen, inward: 1, openings: m.openings.upperLeft, trimEnds: 0.01 },
   ]
+
+  const backBalcW = m.backTerrace.w
+  const backBalcD = m.backTerrace.d
 
   return (
     <group>
       {sides.map((s, i) => (
         <group key={i} position={s.pos} rotation={[0, s.rot, 0]}>
-          {finished ? (
-            <Box
-              size={[s.len, WALL2_H, WALL_T + 0.02]}
-              pos={[0, FLOOR2_Y + WALL2_H / 2, 0]}
-              color={outer}
-              rough={0.68}
-            />
-          ) : (
-            <WallBricks len={s.len} baseY={FLOOR2_Y} wallH={WALL2_H} color={cfg.wallColor} />
-          )}
-          {finished && cfg.interiorColor && (
-            <Box
-              size={[s.len - 0.24, WALL2_H - 0.06, 0.02]}
-              pos={[0, FLOOR2_Y + WALL2_H / 2, s.inward * (WALL_T / 2 + 0.018)]}
-              color={cfg.interiorColor}
-              rough={0.7}
-            />
-          )}
+          <SegmentedWall
+            len={s.len}
+            baseY={FLOOR2_Y}
+            wallH={WALL2_H}
+            openings={s.openings}
+            finished={finished}
+            outerColor={outer}
+            brickColor={cfg.wallColor}
+            interiorColor={cfg.interiorColor}
+            inward={s.inward}
+            trimEnds={s.trimEnds}
+          />
         </group>
       ))}
 
@@ -624,7 +1005,8 @@ function UpperStoryWalls({
           <Box size={[0.06, SLAB2_H + 0.02, D + 0.24]} pos={[W / 2 + 0.1, SLAB2_Y + SLAB2_H / 2, 0]} color="#334155" rough={0.55} />
           <Box size={[0.06, SLAB2_H + 0.02, D + 0.24]} pos={[-W / 2 - 0.1, SLAB2_Y + SLAB2_H / 2, 0]} color="#334155" rough={0.55} />
 
-          {Array.from({ length: 7 }, (_, i) => (
+          {/* Timber slats on Floor 2 front facade left side */}
+          {Array.from({ length: 6 }, (_, i) => (
             <Box
               key={i}
               size={[0.055, WALL2_H - 0.2, 0.06]}
@@ -633,6 +1015,21 @@ function UpperStoryWalls({
               rough={0.55}
             />
           ))}
+
+          {/* Glass + steel railings for Back Balcony (Balkon Belakang) */}
+          <group>
+            <Box size={[backBalcW, 0.045, 0.05]} pos={[m.backTerrace.x, FLOOR2_Y + 0.96, -m.halfD + 0.02]} color="#1e293b" rough={0.35} />
+            <mesh position={[m.backTerrace.x, FLOOR2_Y + 0.48, -m.halfD + 0.02]}>
+              <boxGeometry args={[backBalcW - 0.06, 0.9, 0.025]} />
+              <meshStandardMaterial color="#bae6fd" transparent opacity={0.4} roughness={0.1} metalness={0.2} depthWrite={false} />
+            </mesh>
+            <Box size={[0.05, 0.045, backBalcD]} pos={[-m.halfW + 0.02, FLOOR2_Y + 0.96, m.backTerrace.zCenter]} color="#1e293b" rough={0.35} />
+            <mesh position={[-m.halfW + 0.02, FLOOR2_Y + 0.48, m.backTerrace.zCenter]}>
+              <boxGeometry args={[0.025, 0.9, backBalcD - 0.06]} />
+              <meshStandardMaterial color="#bae6fd" transparent opacity={0.4} roughness={0.1} metalness={0.2} depthWrite={false} />
+            </mesh>
+            <Box size={[0.055, 0.98, 0.055]} pos={[-m.halfW + 0.02, FLOOR2_Y + 0.49, -m.halfD + 0.02]} color="#1e293b" rough={0.35} />
+          </group>
 
           <group position={[W * 0.42, FLOOR2_Y + 1.75, D / 2 + WALL_T / 2 + 0.05]}>
             <Box size={[0.09, 0.22, 0.08]} pos={[0, 0, 0]} color="#27272a" rough={0.35} />
@@ -645,39 +1042,100 @@ function UpperStoryWalls({
         </>
       )}
 
-      <SlidingBalconyDoor pos={[W * 0.14, FLOOR2_Y, D / 2]} sunset={sunset} />
-      <ModernWindow pos={[-W * 0.22, FLOOR2_Y + 1.45, D / 2]} width={1.55} height={1.15} sunset={sunset} />
-      <ModernWindow pos={[W * 0.24, FLOOR2_Y + 1.45, -D / 2]} width={1.5} height={1.2} sunset={sunset} />
-      <ModernWindow pos={[-W * 0.3, FLOOR2_Y + 1.45, -D / 2]} width={1.1} height={1.2} sunset={sunset} />
-      <ModernWindow pos={[W / 2, FLOOR2_Y + 1.45, 0]} rotY={Math.PI / 2} width={1.45} height={1.2} sunset={sunset} />
-      <ModernWindow pos={[-W / 2, FLOOR2_Y + 1.45, 0]} rotY={Math.PI / 2} width={1.45} height={1.2} sunset={sunset} />
+      <SlidingBalconyDoor pos={[m.balconyDoor.cx, FLOOR2_Y, D / 2]} width={m.balconyDoor.width} sunset={sunset} isOpen={balconyDoorOpen} />
+      <SlidingBalconyDoor
+        pos={[m.backBalconyDoor.cx, FLOOR2_Y, m.zBackTerraceFront]}
+        width={m.backBalconyDoor.width}
+        height={m.backBalconyDoor.height}
+        sunset={sunset}
+        isOpen={backBalconyDoorOpen}
+      />
+
+      {m.openings.upperFront
+        .filter((o) => o.bottomY > 0)
+        .map((win, idx) => (
+          <ModernWindow
+            key={`uf-${idx}`}
+            pos={[win.cx, FLOOR2_Y + win.bottomY + win.height / 2, D / 2]}
+            width={win.width}
+            height={win.height}
+            sunset={sunset}
+          />
+        ))}
+      {m.openings.upperBackRight.map((win, idx) => (
+        <ModernWindow
+          key={`ubr-${idx}`}
+          pos={[backRightWallCx + win.cx, FLOOR2_Y + win.bottomY + win.height / 2, -D / 2]}
+          width={win.width}
+          height={win.height}
+          sunset={sunset}
+        />
+      ))}
+      {m.openings.upperRight.map((win, idx) => (
+        <ModernWindow
+          key={`ur-${idx}`}
+          pos={[W / 2, FLOOR2_Y + win.bottomY + win.height / 2, -win.cx]}
+          rotY={Math.PI / 2}
+          width={win.width}
+          height={win.height}
+          sunset={sunset}
+        />
+      ))}
+      {m.openings.upperLeft.map((win, idx) => (
+        <ModernWindow
+          key={`ul-${idx}`}
+          pos={[-W / 2, FLOOR2_Y + win.bottomY + win.height / 2, leftMainWallCz - win.cx]}
+          rotY={Math.PI / 2}
+          width={win.width}
+          height={win.height}
+          sunset={sunset}
+        />
+      ))}
     </group>
   )
 }
 
-function Structure({ W, D, topY, isTwoStory }: { W: number; D: number; topY: number; isTwoStory: boolean }) {
-  const xs = [-W / 2, 0, W / 2]
-  const pts: Array<[number, number]> = []
-  xs.forEach((x) => {
-    pts.push([x, D / 2], [x, -D / 2])
-  })
-  pts.push([-W / 2, 0], [W / 2, 0])
+function Structure({
+  W,
+  D,
+  m,
+  topY,
+  isTwoStory,
+}: {
+  W: number
+  D: number
+  m: HouseLayoutMetrics
+  topY: number
+  isTwoStory: boolean
+}) {
+  const pts: Array<[number, number]> = [
+    [-W / 2, D / 2],
+    [m.frontColumnX, D / 2],
+    [W / 2, D / 2],
+    [-W / 2, -D / 2],
+    [m.rightRoomX, -D / 2],
+    [W / 2, -D / 2],
+    [-W / 2, m.zBed1Back],
+    [-W / 2, m.zBackTerraceFront],
+    [W / 2, m.zBathFront],
+    [W / 2, m.zBathBack],
+  ]
   return (
     <group>
       {pts.map(([x, z], i) => (
         <Box key={i} size={[0.26, topY + 0.14, 0.26]} pos={[x, (topY + 0.14) / 2, z]} color="#b9bec7" />
       ))}
-      <Box size={[W + 0.26, 0.2, 0.22]} pos={[0, BASE_Y, D / 2]} color="#a9aeb7" />
-      <Box size={[W + 0.26, 0.2, 0.22]} pos={[0, BASE_Y, -D / 2]} color="#a9aeb7" />
-      <Box size={[0.22, 0.2, D]} pos={[W / 2, BASE_Y, 0]} color="#a9aeb7" />
-      <Box size={[0.22, 0.2, D]} pos={[-W / 2, BASE_Y, 0]} color="#a9aeb7" />
+      <Box size={[W + 0.26, 0.18, 0.22]} pos={[0, BASE_Y - 0.06, D / 2]} color="#a9aeb7" />
+      <Box size={[W + 0.26, 0.18, 0.22]} pos={[0, BASE_Y - 0.06, -D / 2]} color="#a9aeb7" />
+      <Box size={[0.22, 0.18, D]} pos={[W / 2, BASE_Y - 0.06, 0]} color="#a9aeb7" />
+      <Box size={[0.22, 0.18, D]} pos={[-W / 2, BASE_Y - 0.06, 0]} color="#a9aeb7" />
 
       {isTwoStory && (
         <>
-          <Box size={[W + 0.26, 0.22, 0.24]} pos={[0, SLAB2_Y + 0.08, D / 2]} color="#a9aeb7" />
-          <Box size={[W + 0.26, 0.22, 0.24]} pos={[0, SLAB2_Y + 0.08, -D / 2]} color="#a9aeb7" />
-          <Box size={[0.24, 0.22, D]} pos={[W / 2, SLAB2_Y + 0.08, 0]} color="#a9aeb7" />
-          <Box size={[0.24, 0.22, D]} pos={[-W / 2, SLAB2_Y + 0.08, 0]} color="#a9aeb7" />
+          <Box size={[W + 0.26, 0.2, 0.24]} pos={[0, SLAB2_Y + 0.06, D / 2]} color="#a9aeb7" />
+          <Box size={[W + 0.26, 0.2, 0.24]} pos={[0, SLAB2_Y + 0.06, -D / 2]} color="#a9aeb7" />
+          <Box size={[0.24, 0.2, D]} pos={[W / 2, SLAB2_Y + 0.06, 0]} color="#a9aeb7" />
+          <Box size={[0.24, 0.2, D]} pos={[-W / 2, SLAB2_Y + 0.06, 0]} color="#a9aeb7" />
         </>
       )}
 
@@ -828,6 +1286,61 @@ function Preparation({ W, D }: { W: number; D: number }) {
   )
 }
 
+function InteriorLights({
+  m,
+  showFloor2,
+  sunset,
+}: {
+  m: HouseLayoutMetrics
+  showFloor2: boolean
+  sunset: boolean
+}) {
+  const f1CeilY = BASE_Y + WALL1_H - 0.04
+  const f2CeilY = FLOOR2_Y + WALL2_H - 0.04
+  const intensity = sunset ? 2.1 : 1.3
+  const color = sunset ? '#fde68a' : '#fffbeb'
+  const leftCx = (-m.halfW + m.leftRoomX) / 2
+  const rightCx = (m.rightRoomX + m.halfW) / 2
+  const midCx = (m.leftRoomX + m.rightRoomX) / 2
+
+  const spots1: Array<[number, number]> = [
+    [rightCx - 0.25, (m.zBathFront + m.halfD) / 2], // R. Keluarga
+    [midCx - 0.35, (m.zBackTerraceFront + m.zBathBack) / 2], // Dapur & Makan
+    [leftCx, (m.zBed1Back + m.halfD) / 2], // Kamar 1
+    [rightCx, (-m.halfD + m.zBathBack) / 2], // Kamar 2
+  ]
+  const spots2: Array<[number, number]> = [
+    [rightCx - 0.25, (m.zBathFront + m.halfD) / 2], // R. Santai Lt. 2
+    [leftCx, (m.zBed1Back + m.halfD) / 2], // Kamar Utama
+    [rightCx, (-m.halfD + m.zBathBack) / 2], // Kamar 3
+    [midCx - 0.2, (m.zBackTerraceFront + m.stair.topZ) / 2], // Hallway & Tangga
+  ]
+
+  return (
+    <group>
+      {spots1.map(([x, z], idx) => (
+        <group key={`l1-${idx}`} position={[x, f1CeilY, z]}>
+          <mesh>
+            <cylinderGeometry args={[0.11, 0.11, 0.02, 16]} />
+            <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 1.8 : 0.7} />
+          </mesh>
+          <pointLight color={color} intensity={intensity} distance={6.5} decay={1.8} position={[0, -0.25, 0]} />
+        </group>
+      ))}
+      {showFloor2 &&
+        spots2.map(([x, z], idx) => (
+          <group key={`l2-${idx}`} position={[x, f2CeilY, z]}>
+            <mesh>
+              <cylinderGeometry args={[0.11, 0.11, 0.02, 16]} />
+              <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 1.8 : 0.7} />
+            </mesh>
+            <pointLight color={color} intensity={intensity} distance={6.5} decay={1.8} position={[0, -0.25, 0]} />
+          </group>
+        ))}
+    </group>
+  )
+}
+
 export function House({
   W,
   D,
@@ -836,6 +1349,11 @@ export function House({
   visible,
   viewLayer,
   sunset,
+  mainDoorOpen = false,
+  backTerraceDoorOpen = false,
+  balconyDoorOpen = false,
+  backBalconyDoorOpen = false,
+  fpsActive = false,
 }: {
   W: number
   D: number
@@ -844,7 +1362,13 @@ export function House({
   visible: (id: StageId) => boolean
   viewLayer: ViewLayer
   sunset: boolean
+  mainDoorOpen?: boolean
+  backTerraceDoorOpen?: boolean
+  balconyDoorOpen?: boolean
+  backBalconyDoorOpen?: boolean
+  fpsActive?: boolean
 }) {
+  const m = useMemo(() => getHouseLayoutMetrics(W, D, stories), [W, D, stories])
   const isTwoStory = stories === 2
   const hasWalls = visible('dinding')
   const hasStruct = visible('struktur')
@@ -856,10 +1380,18 @@ export function House({
 
   return (
     <group>
-      <SiteEnvironment W={W} D={D} earthStage={visible('tanah')} landscaped={isFinishedLook} />
+      <SiteEnvironment m={m} earthStage={visible('tanah')} landscaped={isFinishedLook} />
       {visible('persiapan') && !isFinishedLook && <Preparation W={W} D={D} />}
       {visible('pondasi') && <Foundation W={W} D={D} />}
-      {hasStruct && <Structure W={W} D={D} topY={activeTopY} isTwoStory={isTwoStory && showUpperFloor} />}
+      {hasStruct && (
+        <Structure
+          W={W}
+          D={D}
+          m={m}
+          topY={activeTopY}
+          isTwoStory={isTwoStory && showUpperFloor}
+        />
+      )}
 
       <GroundFloorInterior
         W={W}
@@ -872,18 +1404,21 @@ export function House({
         floorColor={cfg.floorColor}
         floorTile={cfg.floorTile}
         isTwoStory={isTwoStory}
-        floor2Rise={FLOOR2_Y - (BASE_Y + 0.06)}
+        floor2Rise={FLOOR2_Y - FLOOR1_Y}
       />
 
       {hasWalls && (
         <GroundWalls
           W={W}
           D={D}
+          m={m}
           cfg={cfg}
           finished={hasFinishing}
           sunset={sunset}
           isTwoStory={isTwoStory}
           showUpperFloor={showUpperFloor}
+          mainDoorOpen={mainDoorOpen}
+          backTerraceDoorOpen={backTerraceDoorOpen}
         />
       )}
 
@@ -903,9 +1438,22 @@ export function House({
             />
           )}
           {hasWalls && (
-            <UpperStoryWalls W={W} D={D} cfg={cfg} finished={hasFinishing} sunset={sunset} />
+            <UpperStoryWalls
+              W={W}
+              D={D}
+              m={m}
+              cfg={cfg}
+              finished={hasFinishing}
+              sunset={sunset}
+              balconyDoorOpen={balconyDoorOpen}
+              backBalconyDoorOpen={backBalconyDoorOpen}
+            />
           )}
         </>
+      )}
+
+      {hasWalls && (fpsActive || sunset) && (
+        <InteriorLights m={m} showFloor2={showUpperFloor} sunset={sunset} />
       )}
 
       {visible('plafon') && showRoof && <Ceiling W={W} D={D} topY={activeTopY} />}
