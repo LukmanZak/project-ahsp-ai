@@ -84,10 +84,22 @@ ALL_HSD_RESOURCES: list[tuple[str, str, str]] = [
     ("M.58", "bahan", "m2"),
     ("M.59", "bahan", "kg"),
     ("M.60", "bahan", "m2"),
+    ("M.61", "bahan", "buah"),
+    ("M.62", "bahan", "m2"),
+    ("M.63", "bahan", "m2"),
+    ("M.64", "bahan", "m'"),
+    ("M.65", "bahan", "m'"),
+    ("M.66", "bahan", "m'"),
+    ("M.67", "bahan", "set"),
+    ("M.68", "bahan", "buah"),
+    ("M.69", "bahan", "unit"),
+    ("M.70", "bahan", "kg"),
+    ("M.71", "bahan", "batang"),
     ("E.01", "peralatan", "jam"),
     ("E.02", "peralatan", "jam"),
     ("E.03", "peralatan", "jam"),
     ("E.04", "peralatan", "ls"),
+    ("E.05", "peralatan", "jam"),
 ]
 
 
@@ -347,12 +359,75 @@ def get_procurement_rule(
             pack_size=Decimal("20"),
             conversion_note="Kemasan pail waterproofing 20 kg",
         )
-    if rid in {"M.43", "M.58", "M.60"}:
+    if rid in {"M.43", "M.58", "M.60", "M.62"}:
         return ProcurementRule(
             resource_id=rid,
             market_unit="m2",
             pack_size=Decimal("1"),
             conversion_note="Pembelian per meter persegi terpasang",
+        )
+    if rid in {"M.61", "M.68"}:
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="buah",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian satuan per buah/pcs",
+        )
+    if rid == "M.63":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="roll (50 m2)",
+            pack_size=Decimal("50"),
+            conversion_note="Kemasan 1 roll aluminium foil bubble = 50 m2",
+        )
+    if rid == "M.64":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="lembar (2,4 m)",
+            pack_size=Decimal("2.4"),
+            conversion_note="Panjang standar 1 lembar lisplang GRC = 2,4 m'",
+        )
+    if rid == "M.65":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="batang (4 m)",
+            pack_size=Decimal("4"),
+            conversion_note="Panjang standar 1 batang talang PVC = 4 m'",
+        )
+    if rid == "M.66":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="roll (50 m)",
+            pack_size=Decimal("50"),
+            conversion_note="Kemasan 1 roll kabel NYM 3x4 = 50 meter",
+        )
+    if rid == "M.67":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="set",
+            pack_size=Decimal("1"),
+            conversion_note="Paket grounding rod + kabel BC lengkap",
+        )
+    if rid == "M.69":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="unit",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian 1 unit pintu + kusen lengkap",
+        )
+    if rid == "M.70":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="kg",
+            pack_size=Decimal("1"),
+            conversion_note="Pembelian baja profil WF per kilogram (fabrikasi)",
+        )
+    if rid == "M.71":
+        return ProcurementRule(
+            resource_id=rid,
+            market_unit="batang (6 m)",
+            pack_size=Decimal("6"),
+            conversion_note="Panjang standar 1 batang hollow galvanis = 6 m",
         )
 
     if resource_type == "tenaga" or rid.startswith("L."):
@@ -363,7 +438,7 @@ def get_procurement_rule(
             conversion_note="Dibulatkan ke atas per hari kerja untuk anggaran upah",
         )
 
-    if rid in {"E.01", "E.02", "E.03"}:
+    if rid in {"E.01", "E.02", "E.03", "E.05"}:
         return ProcurementRule(
             resource_id=rid,
             market_unit="hari sewa (8 jam)",

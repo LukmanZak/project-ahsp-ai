@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PreviewRow } from './Preview3DModal'
@@ -7,6 +7,154 @@ import type { InspectableElementId } from './costInspector'
 import { GroundFloorInterior, UpperFloorInterior } from './HouseInterior'
 import { PlumbingSystem3D, type PlumbingFilter } from './PlumbingSystem3D'
 import { ElectricalSystem3D, type ElectricalFilter } from './ElectricalSystem3D'
+import {
+  createFallbackHouseLighting,
+  type HouseLightingConfig,
+  type LightZoneId,
+} from './lightingSimulation'
+import { WindFlow3D } from './WindFlow3D'
+import type { WindSimulationResult } from './windSimulation'
+import { RainSimulation3D } from './RainSimulation3D'
+import type { RainAnalyticsResult, RainControlState } from './rainSimulation'
+
+/* ---------------- photorealistic additive light shaders ---------------- */
+
+const BEAM_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    vUv = uv;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`
+
+const BEAM_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uInvert;
+  varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    float v = uInvert > 0.5 ? (1.0 - vUv.y) : vUv.y;
+    float verticalFade = pow(clamp(v, 0.0, 1.0), 1.85);
+    float edgeSoft = pow(abs(dot(normalize(vNormalView), normalize(vViewPos))), 1.15);
+    float alpha = verticalFade * edgeSoft * uOpacity;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`
+
+const POOL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const POOL_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  void main() {
+    float d = length((vUv - 0.5) * 2.0);
+    float falloff = pow(clamp(1.0 - d, 0.0, 1.0), 2.1);
+    gl_FragColor = vec4(uColor, falloff * uOpacity);
+  }
+`
+
+function SoftLightBeam({
+  color,
+  opacity,
+  topR,
+  bottomR,
+  height,
+  pos = [0, 0, 0],
+  invert = false,
+}: {
+  color: string
+  opacity: number
+  topR: number
+  bottomR: number
+  height: number
+  pos?: [number, number, number]
+  invert?: boolean
+}) {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(color) },
+          uOpacity: { value: opacity },
+          uInvert: { value: invert ? 1.0 : 0.0 },
+        },
+        vertexShader: BEAM_VERT,
+        fragmentShader: BEAM_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+  useEffect(() => {
+    mat.uniforms.uColor.value.set(color)
+    mat.uniforms.uOpacity.value = opacity
+    mat.uniforms.uInvert.value = invert ? 1.0 : 0.0
+  }, [mat, color, opacity, invert])
+  useEffect(() => () => mat.dispose(), [mat])
+
+  return (
+    <mesh position={pos} material={mat}>
+      <cylinderGeometry args={[topR, bottomR, height, 20, 1, true]} />
+    </mesh>
+  )
+}
+
+function SoftLightPool({
+  color,
+  opacity,
+  radius,
+  pos,
+}: {
+  color: string
+  opacity: number
+  radius: number
+  pos: [number, number, number]
+}) {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(color) },
+          uOpacity: { value: opacity },
+        },
+        vertexShader: POOL_VERT,
+        fragmentShader: POOL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+  useEffect(() => {
+    mat.uniforms.uColor.value.set(color)
+    mat.uniforms.uOpacity.value = opacity
+  }, [mat, color, opacity])
+  useEffect(() => () => mat.dispose(), [mat])
+
+  return (
+    <mesh position={pos} rotation={[-Math.PI / 2, 0, 0]} material={mat}>
+      <circleGeometry args={[radius, 28]} />
+    </mesh>
+  )
+}
 import {
   BASE_Y,
   FLOOR1_Y,
@@ -203,22 +351,52 @@ function Shrub({ pos, scale = 1 }: { pos: [number, number, number]; scale?: numb
   )
 }
 
+function resolveGlassMaterial(roomLit: boolean, lighting: HouseLightingConfig) {
+  const { nightFactor, lampEmissive, lampColor, lampBrightness } = lighting
+  if (nightFactor > 0.14) {
+    if (roomLit) {
+      const k = Math.min(1, nightFactor)
+      return {
+        color: lampColor,
+        emissive: lampEmissive,
+        emissiveIntensity: (0.14 + k * 0.95) * lampBrightness,
+        opacity: 0.28 + k * 0.24,
+      }
+    }
+    return {
+      color: '#1e293b',
+      emissive: '#0f172a',
+      emissiveIntensity: 0.02,
+      opacity: 0.34 + nightFactor * 0.22,
+    }
+  }
+  return {
+    color: '#bae6fd',
+    emissive: '#1e3a5f',
+    emissiveIntensity: 0.04,
+    opacity: 0.24,
+  }
+}
+
 function ModernWindow({
   pos,
   rotY = 0,
   width = 1.45,
   height = 1.25,
-  sunset = false,
+  roomLit = false,
+  lighting,
 }: {
   pos: [number, number, number]
   rotY?: number
   width?: number
   height?: number
-  sunset?: boolean
+  roomLit?: boolean
+  lighting: HouseLightingConfig
 }) {
   const frame = '#27272a'
   const fT = 0.06
   const depth = WALL_T + 0.07
+  const glass = resolveGlassMaterial(roomLit, lighting)
   return (
     <group position={pos} rotation={[0, rotY, 0]}>
       <Box size={[width, fT, depth]} pos={[0, height / 2 - fT / 2, 0]} color={frame} rough={0.4} />
@@ -230,11 +408,11 @@ function ModernWindow({
       <mesh position={[0, 0, 0]}>
         <boxGeometry args={[width - fT * 1.6, height - fT * 1.6, 0.025]} />
         <meshStandardMaterial
-          color={sunset ? '#fef08a' : '#bae6fd'}
-          emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-          emissiveIntensity={sunset ? 0.45 : 0.04}
+          color={glass.color}
+          emissive={glass.emissive}
+          emissiveIntensity={glass.emissiveIntensity}
           transparent
-          opacity={sunset ? 0.36 : 0.24}
+          opacity={glass.opacity}
           metalness={0.25}
           roughness={0.08}
           depthWrite={false}
@@ -246,16 +424,18 @@ function ModernWindow({
 
 function SlidingBalconyDoor({
   pos,
-  sunset,
   width = 1.95,
   height = 2.15,
   isOpen = false,
+  roomLit = false,
+  lighting,
 }: {
   pos: [number, number, number]
-  sunset: boolean
   width?: number
   height?: number
   isOpen?: boolean
+  roomLit?: boolean
+  lighting: HouseLightingConfig
 }) {
   const frame = '#27272a'
   const w = width
@@ -264,6 +444,7 @@ function SlidingBalconyDoor({
   const slideRef = useRef<THREE.Group>(null)
   const panelW = (w - 0.16) / 2
   const slideDist = -(panelW - 0.04)
+  const glass = resolveGlassMaterial(roomLit, lighting)
 
   useFrame((_, dt) => {
     const g = slideRef.current
@@ -285,11 +466,11 @@ function SlidingBalconyDoor({
         <mesh position={[0, h / 2, 0]}>
           <boxGeometry args={[panelW - 0.04, h - 0.14, 0.02]} />
           <meshStandardMaterial
-            color={sunset ? '#fef08a' : '#bae6fd'}
-            emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-            emissiveIntensity={sunset ? 0.45 : 0.04}
+            color={glass.color}
+            emissive={glass.emissive}
+            emissiveIntensity={glass.emissiveIntensity}
             transparent
-            opacity={sunset ? 0.36 : 0.24}
+            opacity={glass.opacity}
             metalness={0.25}
             roughness={0.08}
             depthWrite={false}
@@ -305,11 +486,11 @@ function SlidingBalconyDoor({
           <mesh position={[0, h / 2, 0]}>
             <boxGeometry args={[panelW - 0.04, h - 0.14, 0.02]} />
             <meshStandardMaterial
-              color={sunset ? '#fef08a' : '#bae6fd'}
-              emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-              emissiveIntensity={sunset ? 0.45 : 0.04}
+              color={glass.color}
+              emissive={glass.emissive}
+              emissiveIntensity={glass.emissiveIntensity}
               transparent
-              opacity={sunset ? 0.36 : 0.24}
+              opacity={glass.opacity}
               metalness={0.25}
               roughness={0.08}
               depthWrite={false}
@@ -323,18 +504,21 @@ function SlidingBalconyDoor({
 
 function MainDoor({
   pos,
-  sunset,
   isOpen = false,
+  lighting,
 }: {
   pos: [number, number, number]
-  sunset: boolean
   isOpen?: boolean
+  lighting: HouseLightingConfig
 }) {
   const frame = '#27272a'
   const h = 2.2
   const w = 1.38
   const depth = WALL_T + 0.08
   const leafRef = useRef<THREE.Group>(null)
+  const glass = resolveGlassMaterial(lighting.activeZones.f1_living, lighting)
+  const extLit = lighting.activeZones.exterior
+  const sconceEmissiveInt = extLit ? (2.2 + lighting.nightFactor * 1.8) * lighting.lampBrightness : 0
 
   useFrame((_, dt) => {
     const g = leafRef.current
@@ -375,11 +559,11 @@ function MainDoor({
       <mesh position={[0.48, h / 2, 0]}>
         <boxGeometry args={[0.3, h - 0.14, 0.025]} />
         <meshStandardMaterial
-          color={sunset ? '#fef08a' : '#bae6fd'}
-          emissive={sunset ? '#f59e0b' : '#1e3a5f'}
-          emissiveIntensity={sunset ? 0.42 : 0.04}
+          color={glass.color}
+          emissive={glass.emissive}
+          emissiveIntensity={glass.emissiveIntensity}
           transparent
-          opacity={sunset ? 0.36 : 0.24}
+          opacity={glass.opacity}
           metalness={0.25}
           roughness={0.08}
           depthWrite={false}
@@ -389,13 +573,42 @@ function MainDoor({
         <Box size={[0.09, 0.24, 0.09]} pos={[0, 0, 0]} color="#27272a" rough={0.35} />
         <mesh position={[0, 0.125, 0]}>
           <boxGeometry args={[0.07, 0.02, 0.07]} />
-          <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 2.2 : 0.3} />
+          <meshStandardMaterial
+            color={extLit ? lighting.lampColor : '#52525b'}
+            emissive={lighting.lampEmissive}
+            emissiveIntensity={sconceEmissiveInt}
+          />
         </mesh>
         <mesh position={[0, -0.125, 0]}>
           <boxGeometry args={[0.07, 0.02, 0.07]} />
-          <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 2.2 : 0.3} />
+          <meshStandardMaterial
+            color={extLit ? lighting.lampColor : '#52525b'}
+            emissive={lighting.lampEmissive}
+            emissiveIntensity={sconceEmissiveInt}
+          />
         </mesh>
-        {sunset && <pointLight color="#fbbf24" intensity={2.4} distance={5.5} decay={2} position={[0, 0, 0.25]} />}
+        {extLit && (
+          <>
+            {/* Upward & downward architectural wall-wash cones */}
+            <SoftLightBeam
+              color={lighting.lampColor}
+              opacity={(0.12 + lighting.nightFactor * 0.24) * lighting.lampBrightness}
+              topR={0.34}
+              bottomR={0.045}
+              height={0.78}
+              pos={[0, 0.51, -0.01]}
+              invert={true}
+            />
+            <SoftLightBeam
+              color={lighting.lampColor}
+              opacity={(0.14 + lighting.nightFactor * 0.28) * lighting.lampBrightness}
+              topR={0.045}
+              bottomR={0.42}
+              height={0.96}
+              pos={[0, -0.6, -0.01]}
+            />
+          </>
+        )}
       </group>
     </group>
   )
@@ -447,13 +660,13 @@ function ParkedCar({ pos }: { pos: [number, number, number] }) {
 function TropicalPorch({
   m,
   finished,
-  sunset,
+  lighting,
   isTwoStory,
   showUpperFloor,
 }: {
   m: HouseLayoutMetrics
   finished: boolean
-  sunset: boolean
+  lighting: HouseLightingConfig
   isTwoStory: boolean
   showUpperFloor: boolean
 }) {
@@ -462,6 +675,7 @@ function TropicalPorch({
   const porchX = m.porch.x
   const frontZ = m.halfD
   const canopyY = isTwoStory ? SLAB2_Y + SLAB2_H / 2 : BASE_Y + WALL1_H - 0.14
+  const extLit = lighting.activeZones.exterior
 
   return (
     <group>
@@ -490,10 +704,32 @@ function TropicalPorch({
                 color="#27272a"
                 rough={0.55}
               />
-              <mesh position={[porchX, canopyY - 0.095, frontZ + porchD / 2]}>
-                <cylinderGeometry args={[0.1, 0.1, 0.02, 16]} />
-                <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 2.5 : 0.2} />
-              </mesh>
+              <group position={[porchX, canopyY - 0.095, frontZ + porchD / 2]}>
+                <mesh>
+                  <cylinderGeometry args={[0.13, 0.13, 0.018, 16]} />
+                  <meshStandardMaterial color="#27272a" roughness={0.45} />
+                </mesh>
+                <mesh position={[0, -0.008, 0]}>
+                  <cylinderGeometry args={[0.1, 0.1, 0.016, 16]} />
+                  <meshStandardMaterial
+                    color={extLit ? lighting.lampColor : '#d4d4d8'}
+                    emissive={lighting.lampEmissive}
+                    emissiveIntensity={extLit ? (1.8 + lighting.nightFactor * 1.4) * lighting.lampBrightness : 0}
+                  />
+                </mesh>
+                {extLit && (
+                  <>
+                    <SoftLightBeam
+                      color={lighting.lampColor}
+                      opacity={(0.08 + lighting.nightFactor * 0.22) * lighting.lampBrightness}
+                      topR={0.11}
+                      bottomR={1.05}
+                      height={1.45}
+                      pos={[0, -0.74, 0]}
+                    />
+                  </>
+                )}
+              </group>
             </>
           )}
 
@@ -800,7 +1036,7 @@ function GroundWalls({
   m,
   cfg,
   finished,
-  sunset,
+  lighting,
   isTwoStory,
   showUpperFloor,
   mainDoorOpen,
@@ -811,7 +1047,7 @@ function GroundWalls({
   m: HouseLayoutMetrics
   cfg: HouseConfig
   finished: boolean
-  sunset: boolean
+  lighting: HouseLightingConfig
   isTwoStory: boolean
   showUpperFloor: boolean
   mainDoorOpen: boolean
@@ -887,13 +1123,14 @@ function GroundWalls({
         </>
       )}
 
-      <MainDoor pos={[m.mainDoor.cx, BASE_Y, D / 2]} sunset={sunset} isOpen={mainDoorOpen} />
+      <MainDoor pos={[m.mainDoor.cx, BASE_Y, D / 2]} isOpen={mainDoorOpen} lighting={lighting} />
       <SlidingBalconyDoor
         pos={[m.backTerraceDoor.cx, BASE_Y, m.zBackTerraceFront]}
         width={m.backTerraceDoor.width}
         height={m.backTerraceDoor.height}
-        sunset={sunset}
         isOpen={backTerraceDoorOpen}
+        roomLit={lighting.activeZones.f1_kitchen}
+        lighting={lighting}
       />
 
       {m.openings.groundFront
@@ -904,7 +1141,8 @@ function GroundWalls({
             pos={[win.cx, BASE_Y + win.bottomY + win.height / 2, D / 2]}
             width={win.width}
             height={win.height}
-            sunset={sunset}
+            roomLit={win.cx < m.leftRoomX ? lighting.activeZones.f1_bed1 : lighting.activeZones.f1_living}
+            lighting={lighting}
           />
         ))}
       {m.openings.groundBackRight.map((win, idx) => (
@@ -913,19 +1151,30 @@ function GroundWalls({
           pos={[backRightWallCx + win.cx, BASE_Y + win.bottomY + win.height / 2, -D / 2]}
           width={win.width}
           height={win.height}
-          sunset={sunset}
+          roomLit={lighting.activeZones.f1_bed2}
+          lighting={lighting}
         />
       ))}
-      {m.openings.groundRight.map((win, idx) => (
-        <ModernWindow
-          key={`gr-${idx}`}
-          pos={[W / 2, BASE_Y + win.bottomY + win.height / 2, -win.cx]}
-          rotY={Math.PI / 2}
-          width={win.width}
-          height={win.height}
-          sunset={sunset}
-        />
-      ))}
+      {m.openings.groundRight.map((win, idx) => {
+        const zWorld = -win.cx
+        const rLit =
+          zWorld > m.zBathFront
+            ? lighting.activeZones.f1_living
+            : zWorld >= m.zBathBack
+              ? lighting.activeZones.f1_bath1
+              : lighting.activeZones.f1_bed2
+        return (
+          <ModernWindow
+            key={`gr-${idx}`}
+            pos={[W / 2, BASE_Y + win.bottomY + win.height / 2, zWorld]}
+            rotY={Math.PI / 2}
+            width={win.width}
+            height={win.height}
+            roomLit={rLit}
+            lighting={lighting}
+          />
+        )
+      })}
       {m.openings.groundLeft.map((win, idx) => (
         <ModernWindow
           key={`gl-${idx}`}
@@ -933,14 +1182,15 @@ function GroundWalls({
           rotY={Math.PI / 2}
           width={win.width}
           height={win.height}
-          sunset={sunset}
+          roomLit={lighting.activeZones.f1_bed1}
+          lighting={lighting}
         />
       ))}
 
       <TropicalPorch
         m={m}
         finished={finished}
-        sunset={sunset}
+        lighting={lighting}
         isTwoStory={isTwoStory}
         showUpperFloor={showUpperFloor}
       />
@@ -954,7 +1204,7 @@ function UpperStoryWalls({
   m,
   cfg,
   finished,
-  sunset,
+  lighting,
   balconyDoorOpen,
   backBalconyDoorOpen,
 }: {
@@ -963,7 +1213,7 @@ function UpperStoryWalls({
   m: HouseLayoutMetrics
   cfg: HouseConfig
   finished: boolean
-  sunset: boolean
+  lighting: HouseLightingConfig
   balconyDoorOpen: boolean
   backBalconyDoorOpen: boolean
 }) {
@@ -1045,20 +1295,47 @@ function UpperStoryWalls({
             <Box size={[0.09, 0.22, 0.08]} pos={[0, 0, 0]} color="#27272a" rough={0.35} />
             <mesh position={[0, 0.115, 0]}>
               <boxGeometry args={[0.07, 0.02, 0.06]} />
-              <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 2.2 : 0.25} />
+              <meshStandardMaterial
+                color={lighting.activeZones.exterior ? lighting.lampColor : '#52525b'}
+                emissive={lighting.lampEmissive}
+                emissiveIntensity={
+                  lighting.activeZones.exterior
+                    ? (1.8 + lighting.nightFactor * 1.4) * lighting.lampBrightness
+                    : 0
+                }
+              />
             </mesh>
-            {sunset && <pointLight color="#fbbf24" intensity={2.0} distance={5} decay={2} position={[0, 0, 0.25]} />}
+            {lighting.activeZones.exterior && (
+              <>
+                <SoftLightBeam
+                  color={lighting.lampColor}
+                  opacity={(0.12 + lighting.nightFactor * 0.24) * lighting.lampBrightness}
+                  topR={0.34}
+                  bottomR={0.045}
+                  height={0.72}
+                  pos={[0, 0.48, -0.01]}
+                  invert={true}
+                />
+              </>
+            )}
           </group>
         </>
       )}
 
-      <SlidingBalconyDoor pos={[m.balconyDoor.cx, FLOOR2_Y, D / 2]} width={m.balconyDoor.width} sunset={sunset} isOpen={balconyDoorOpen} />
+      <SlidingBalconyDoor
+        pos={[m.balconyDoor.cx, FLOOR2_Y, D / 2]}
+        width={m.balconyDoor.width}
+        isOpen={balconyDoorOpen}
+        roomLit={lighting.activeZones.f2_lounge}
+        lighting={lighting}
+      />
       <SlidingBalconyDoor
         pos={[m.backBalconyDoor.cx, FLOOR2_Y, m.zBackTerraceFront]}
         width={m.backBalconyDoor.width}
         height={m.backBalconyDoor.height}
-        sunset={sunset}
         isOpen={backBalconyDoorOpen}
+        roomLit={lighting.activeZones.f2_lounge}
+        lighting={lighting}
       />
 
       {m.openings.upperFront
@@ -1069,7 +1346,8 @@ function UpperStoryWalls({
             pos={[win.cx, FLOOR2_Y + win.bottomY + win.height / 2, D / 2]}
             width={win.width}
             height={win.height}
-            sunset={sunset}
+            roomLit={win.cx < m.leftRoomX ? lighting.activeZones.f2_master : lighting.activeZones.f2_lounge}
+            lighting={lighting}
           />
         ))}
       {m.openings.upperBackRight.map((win, idx) => (
@@ -1078,19 +1356,30 @@ function UpperStoryWalls({
           pos={[backRightWallCx + win.cx, FLOOR2_Y + win.bottomY + win.height / 2, -D / 2]}
           width={win.width}
           height={win.height}
-          sunset={sunset}
+          roomLit={lighting.activeZones.f2_bed3}
+          lighting={lighting}
         />
       ))}
-      {m.openings.upperRight.map((win, idx) => (
-        <ModernWindow
-          key={`ur-${idx}`}
-          pos={[W / 2, FLOOR2_Y + win.bottomY + win.height / 2, -win.cx]}
-          rotY={Math.PI / 2}
-          width={win.width}
-          height={win.height}
-          sunset={sunset}
-        />
-      ))}
+      {m.openings.upperRight.map((win, idx) => {
+        const zWorld = -win.cx
+        const rLit =
+          zWorld > m.zBathFront
+            ? lighting.activeZones.f2_lounge
+            : zWorld >= m.zBathBack
+              ? lighting.activeZones.f2_bath2
+              : lighting.activeZones.f2_bed3
+        return (
+          <ModernWindow
+            key={`ur-${idx}`}
+            pos={[W / 2, FLOOR2_Y + win.bottomY + win.height / 2, zWorld]}
+            rotY={Math.PI / 2}
+            width={win.width}
+            height={win.height}
+            roomLit={rLit}
+            lighting={lighting}
+          />
+        )
+      })}
       {m.openings.upperLeft.map((win, idx) => (
         <ModernWindow
           key={`ul-${idx}`}
@@ -1098,7 +1387,8 @@ function UpperStoryWalls({
           rotY={Math.PI / 2}
           width={win.width}
           height={win.height}
-          sunset={sunset}
+          roomLit={lighting.activeZones.f2_master}
+          lighting={lighting}
         />
       ))}
     </group>
@@ -1322,57 +1612,226 @@ function Preparation({ W, D }: { W: number; D: number }) {
   )
 }
 
-function InteriorLights({
+function ExteriorGardenLights({
   m,
-  showFloor2,
-  sunset,
+  lighting,
 }: {
   m: HouseLayoutMetrics
-  showFloor2: boolean
-  sunset: boolean
+  lighting: HouseLightingConfig
 }) {
-  const f1CeilY = BASE_Y + WALL1_H - 0.04
-  const f2CeilY = FLOOR2_Y + WALL2_H - 0.04
-  const intensity = sunset ? 2.1 : 1.3
-  const color = sunset ? '#fde68a' : '#fffbeb'
-  const leftCx = (-m.halfW + m.leftRoomX) / 2
-  const rightCx = (m.rightRoomX + m.halfW) / 2
-  const midCx = (m.leftRoomX + m.rightRoomX) / 2
-
-  const spots1: Array<[number, number]> = [
-    [rightCx - 0.25, (m.zBathFront + m.halfD) / 2], // R. Keluarga
-    [midCx - 0.35, (m.zBackTerraceFront + m.zBathBack) / 2], // Dapur & Makan
-    [leftCx, (m.zBed1Back + m.halfD) / 2], // Kamar 1
-    [rightCx, (-m.halfD + m.zBathBack) / 2], // Kamar 2
+  const lit = lighting.activeZones.exterior
+  const positions: Array<[number, number, number]> = [
+    [m.porch.colX + 0.18, 0, m.halfD + m.porch.d + 1.35],
+    [m.halfW - 0.35, 0, m.halfD + m.porch.d + 1.35],
+    [m.backTerrace.x - m.backTerrace.w * 0.3, 0, -m.halfD - 0.55],
   ]
-  const spots2: Array<[number, number]> = [
-    [rightCx - 0.25, (m.zBathFront + m.halfD) / 2], // R. Santai Lt. 2
-    [leftCx, (m.zBed1Back + m.halfD) / 2], // Kamar Utama
-    [rightCx, (-m.halfD + m.zBathBack) / 2], // Kamar 3
-    [midCx - 0.2, (m.zBackTerraceFront + m.stair.topZ) / 2], // Hallway & Tangga
-  ]
+  const capEmissive = lit ? (1.8 + lighting.nightFactor * 1.4) * lighting.lampBrightness : 0
 
   return (
     <group>
-      {spots1.map(([x, z], idx) => (
-        <group key={`l1-${idx}`} position={[x, f1CeilY, z]}>
-          <mesh>
-            <cylinderGeometry args={[0.11, 0.11, 0.02, 16]} />
-            <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 1.8 : 0.7} />
+      {positions.map(([x, y, z], i) => (
+        <group key={`bollard-${i}`} position={[x, y, z]}>
+          {/* Dark aluminum bollard post */}
+          <mesh position={[0, 0.32, 0]} castShadow>
+            <cylinderGeometry args={[0.045, 0.055, 0.64, 12]} />
+            <meshStandardMaterial color="#18181b" roughness={0.4} metalness={0.5} />
           </mesh>
-          <pointLight color={color} intensity={intensity} distance={6.5} decay={1.8} position={[0, -0.25, 0]} />
+          {/* Diffuser lantern ring */}
+          <mesh position={[0, 0.66, 0]}>
+            <cylinderGeometry args={[0.048, 0.048, 0.1, 12]} />
+            <meshStandardMaterial
+              color={lit ? lighting.lampColor : '#71717a'}
+              emissive={lighting.lampEmissive}
+              emissiveIntensity={capEmissive}
+            />
+          </mesh>
+          {/* Top cap */}
+          <mesh position={[0, 0.725, 0]} castShadow>
+            <cylinderGeometry args={[0.06, 0.06, 0.03, 12]} />
+            <meshStandardMaterial color="#18181b" roughness={0.35} metalness={0.6} />
+          </mesh>
+          {lit && (
+            <SoftLightPool
+              color={lighting.lampColor}
+              opacity={(0.08 + lighting.nightFactor * 0.28) * lighting.lampBrightness}
+              radius={1.45}
+              pos={[0, 0.02, 0]}
+            />
+          )}
         </group>
       ))}
+    </group>
+  )
+}
+
+function InteriorLights({
+  m,
+  showFloor2,
+  lighting,
+}: {
+  m: HouseLayoutMetrics
+  showFloor2: boolean
+  lighting: HouseLightingConfig
+}) {
+  const f1CeilY = BASE_Y + WALL1_H - 0.04
+  const f2CeilY = FLOOR2_Y + WALL2_H - 0.04
+  const leftCx = (-m.halfW + m.leftRoomX) / 2
+  const rightCx = (m.rightRoomX + m.halfW) / 2
+  const midCx = (m.leftRoomX + m.rightRoomX) / 2
+  const bathZ = (m.zBathFront + m.zBathBack) / 2
+
+  const spots1: Array<{ pos: [number, number]; zone: LightZoneId }> = [
+    { pos: [rightCx - 0.25, (m.zBathFront + m.halfD) / 2], zone: 'f1_living' },
+    { pos: [midCx - 0.35, (m.zBackTerraceFront + m.zBathBack) / 2], zone: 'f1_kitchen' },
+    { pos: [leftCx, (m.zBed1Back + m.halfD) / 2], zone: 'f1_bed1' },
+    { pos: [rightCx, (-m.halfD + m.zBathBack) / 2], zone: 'f1_bed2' },
+    { pos: [rightCx, bathZ], zone: 'f1_bath1' },
+  ]
+  const spots2: Array<{ pos: [number, number]; zone: LightZoneId }> = [
+    { pos: [rightCx - 0.25, (m.zBathFront + m.halfD) / 2], zone: 'f2_lounge' },
+    { pos: [midCx - 0.2, (m.zBackTerraceFront + m.stair.topZ) / 2], zone: 'f2_lounge' },
+    { pos: [leftCx, (m.zBed1Back + m.halfD) / 2], zone: 'f2_master' },
+    { pos: [rightCx, (-m.halfD + m.zBathBack) / 2], zone: 'f2_bed3' },
+    { pos: [rightCx, bathZ], zone: 'f2_bath2' },
+  ]
+
+  const renderSpot = (key: string, x: number, y: number, z: number, floorY: number, zone: LightZoneId) => {
+    const lit = lighting.activeZones[zone]
+    const lensEmissive = lit ? (2.0 + lighting.nightFactor * 1.8) * lighting.lampBrightness : 0
+    const poolOpacity = (0.04 + lighting.nightFactor * 0.2) * lighting.lampBrightness
+    return (
+      <group key={key} position={[x, y, z]}>
+        {/* Recessed trim ring */}
+        <mesh>
+          <cylinderGeometry args={[0.135, 0.135, 0.018, 18]} />
+          <meshStandardMaterial color="#27272a" roughness={0.45} metalness={0.4} />
+        </mesh>
+        {/* Diffuser lens (matte grey when OFF, glowing kelvin color when ON) */}
+        <mesh position={[0, -0.008, 0]}>
+          <cylinderGeometry args={[0.105, 0.105, 0.016, 18]} />
+          <meshStandardMaterial
+            color={lit ? lighting.lampColor : '#d4d4d8'}
+            emissive={lighting.lampEmissive}
+            emissiveIntensity={lensEmissive}
+          />
+        </mesh>
+        {lit && (
+          <>
+            {/* Volumetric soft-edge downward light cone */}
+            <SoftLightBeam
+              color={lighting.lampColor}
+              opacity={(0.06 + lighting.nightFactor * 0.18) * lighting.lampBrightness}
+              topR={0.1}
+              bottomR={0.95}
+              height={1.38}
+              pos={[0, -0.7, 0]}
+            />
+            {/* Soft additive floor light pool */}
+            <SoftLightPool
+              color={lighting.lampColor}
+              opacity={poolOpacity}
+              radius={1.55}
+              pos={[0, floorY - y + 0.016, 0]}
+            />
+          </>
+        )}
+      </group>
+    )
+  }
+
+  return (
+    <group>
+      {spots1.map((s, idx) => renderSpot(`l1-${idx}`, s.pos[0], f1CeilY, s.pos[1], FLOOR1_Y, s.zone))}
       {showFloor2 &&
-        spots2.map(([x, z], idx) => (
-          <group key={`l2-${idx}`} position={[x, f2CeilY, z]}>
-            <mesh>
-              <cylinderGeometry args={[0.11, 0.11, 0.02, 16]} />
-              <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={sunset ? 1.8 : 0.7} />
-            </mesh>
-            <pointLight color={color} intensity={intensity} distance={6.5} decay={1.8} position={[0, -0.25, 0]} />
-          </group>
-        ))}
+        spots2.map((s, idx) => renderSpot(`l2-${idx}`, s.pos[0], f2CeilY, s.pos[1], FLOOR2_Y, s.zone))}
+    </group>
+  )
+}
+
+/** Always-mounted 3-light rig so toggling lamps never triggers WebGL shader recompilation. */
+function HouseLightRig({
+  m,
+  showFloor2,
+  lighting,
+}: {
+  m: HouseLayoutMetrics
+  showFloor2: boolean
+  lighting: HouseLightingConfig
+}) {
+  const leftCx = (-m.halfW + m.leftRoomX) / 2
+  const rightCx = (m.rightRoomX + m.halfW) / 2
+  const midCx = (m.leftRoomX + m.rightRoomX) / 2
+  const bathZ = (m.zBathFront + m.zBathBack) / 2
+
+  const f1Zones: Array<{ id: LightZoneId; x: number; z: number }> = [
+    { id: 'f1_living', x: rightCx - 0.25, z: (m.zBathFront + m.halfD) / 2 },
+    { id: 'f1_kitchen', x: midCx - 0.35, z: (m.zBackTerraceFront + m.zBathBack) / 2 },
+    { id: 'f1_bed1', x: leftCx, z: (m.zBed1Back + m.halfD) / 2 },
+    { id: 'f1_bed2', x: rightCx, z: (-m.halfD + m.zBathBack) / 2 },
+    { id: 'f1_bath1', x: rightCx, z: bathZ },
+  ]
+  const f2Zones: Array<{ id: LightZoneId; x: number; z: number }> = [
+    { id: 'f2_lounge', x: rightCx - 0.25, z: (m.zBathFront + m.halfD) / 2 },
+    { id: 'f2_master', x: leftCx, z: (m.zBed1Back + m.halfD) / 2 },
+    { id: 'f2_bed3', x: rightCx, z: (-m.halfD + m.zBathBack) / 2 },
+    { id: 'f2_bath2', x: rightCx, z: bathZ },
+  ]
+
+  let f1Count = 0
+  let f1X = 0
+  let f1Z = 0
+  for (const z of f1Zones) {
+    if (lighting.activeZones[z.id]) {
+      f1Count += 1
+      f1X += z.x
+      f1Z += z.z
+    }
+  }
+  const f1Pos: [number, number, number] = f1Count > 0 ? [f1X / f1Count, BASE_Y + WALL1_H - 0.45, f1Z / f1Count] : [0, BASE_Y + WALL1_H - 0.45, 0]
+  const f1Int = f1Count > 0 ? (3.2 + f1Count * 2.2 + lighting.nightFactor * 4.5) * lighting.lampBrightness : 0
+
+  let f2Count = 0
+  let f2X = 0
+  let f2Z = 0
+  if (showFloor2) {
+    for (const z of f2Zones) {
+      if (lighting.activeZones[z.id]) {
+        f2Count += 1
+        f2X += z.x
+        f2Z += z.z
+      }
+    }
+  }
+  const f2Pos: [number, number, number] = f2Count > 0 ? [f2X / f2Count, FLOOR2_Y + WALL2_H - 0.45, f2Z / f2Count] : [0, FLOOR2_Y + WALL2_H - 0.45, 0]
+  const f2Int = f2Count > 0 ? (3.2 + f2Count * 2.2 + lighting.nightFactor * 4.5) * lighting.lampBrightness : 0
+
+  const extInt = lighting.activeZones.exterior
+    ? (4.2 + lighting.nightFactor * 5.2) * lighting.lampBrightness
+    : 0
+
+  return (
+    <group name="house-light-rig">
+      <pointLight
+        color={lighting.lampColor}
+        intensity={f1Int}
+        distance={11}
+        decay={2}
+        position={f1Pos}
+      />
+      <pointLight
+        color={lighting.lampColor}
+        intensity={f2Int}
+        distance={11}
+        decay={2}
+        position={f2Pos}
+      />
+      <pointLight
+        color={lighting.lampColor}
+        intensity={extInt}
+        distance={10}
+        decay={2}
+        position={[m.porch.x, BASE_Y + 2.4, m.halfD + m.porch.d * 0.65]}
+      />
     </group>
   )
 }
@@ -1384,18 +1843,25 @@ export function House({
   cfg,
   visible,
   viewLayer,
-  sunset,
+  sunset = false,
+  lighting,
   mainDoorOpen = false,
   backTerraceDoorOpen = false,
   balconyDoorOpen = false,
   backBalconyDoorOpen = false,
-  fpsActive = false,
   showPlumbing = false,
   plumbingFilter = 'all',
   showElectrical = false,
   electricalFilter = 'all',
   plumbingXRay = true,
   plumbingArrows = true,
+  showWind = false,
+  windResult = null,
+  windSpeedMs = 3.0,
+  windXRay = true,
+  rainState,
+  rainAnalytics = null,
+  windAngleDeg = 0,
   inspectEnabled = false,
   mepOnlyInspect = false,
   selectedElement = null,
@@ -1410,7 +1876,8 @@ export function House({
   cfg: HouseConfig
   visible: (id: StageId) => boolean
   viewLayer: ViewLayer
-  sunset: boolean
+  sunset?: boolean
+  lighting?: HouseLightingConfig
   mainDoorOpen?: boolean
   backTerraceDoorOpen?: boolean
   balconyDoorOpen?: boolean
@@ -1422,6 +1889,13 @@ export function House({
   electricalFilter?: ElectricalFilter
   plumbingXRay?: boolean
   plumbingArrows?: boolean
+  showWind?: boolean
+  windResult?: WindSimulationResult | null
+  windSpeedMs?: number
+  windXRay?: boolean
+  rainState?: RainControlState
+  rainAnalytics?: RainAnalyticsResult | null
+  windAngleDeg?: number
   inspectEnabled?: boolean
   mepOnlyInspect?: boolean
   selectedElement?: InspectableElementId | null
@@ -1431,6 +1905,10 @@ export function House({
   onSelectElement?: (id: InspectableElementId) => void
 }) {
   const m = useMemo(() => getHouseLayoutMetrics(W, D, stories), [W, D, stories])
+  const effLighting = useMemo(
+    () => lighting ?? createFallbackHouseLighting(sunset),
+    [lighting, sunset],
+  )
   const isTwoStory = stories === 2
   const hasWalls = visible('dinding')
   const hasStruct = visible('struktur')
@@ -1439,7 +1917,7 @@ export function House({
   const showUpperFloor = isTwoStory && viewLayer !== 'floor1'
   const showRoof = viewLayer === 'full'
   const activeTopY = isTwoStory && showUpperFloor ? FLOOR2_Y + WALL2_H : BASE_Y + WALL1_H
-  const isXray = (showPlumbing || showElectrical) && plumbingXRay
+  const isXray = ((showPlumbing || showElectrical) && plumbingXRay) || (showWind && windXRay)
 
   const inspectorValue = useMemo(
     () => ({
@@ -1506,7 +1984,7 @@ export function House({
                 m={m}
                 cfg={cfg}
                 finished={hasFinishing}
-                sunset={sunset}
+                lighting={effLighting}
                 isTwoStory={isTwoStory}
                 showUpperFloor={showUpperFloor}
                 mainDoorOpen={mainDoorOpen}
@@ -1538,7 +2016,7 @@ export function House({
                     m={m}
                     cfg={cfg}
                     finished={hasFinishing}
-                    sunset={sunset}
+                    lighting={effLighting}
                     balconyDoorOpen={balconyDoorOpen}
                     backBalconyDoorOpen={backBalconyDoorOpen}
                   />
@@ -1547,9 +2025,13 @@ export function House({
             </>
           )}
 
-          {hasWalls && (fpsActive || sunset) && (
-            <InteriorLights m={m} showFloor2={showUpperFloor} sunset={sunset} />
+          {hasWalls && (
+            <InteriorLights m={m} showFloor2={showUpperFloor} lighting={effLighting} />
           )}
+
+          <HouseLightRig m={m} showFloor2={showUpperFloor} lighting={effLighting} />
+
+          {isFinishedLook && <ExteriorGardenLights m={m} lighting={effLighting} />}
 
           {visible('plafon') && showRoof && (
             <InspectableGroup id="plafon">
@@ -1602,6 +2084,33 @@ export function House({
               showArrows={plumbingArrows}
             />
           </InspectableGroup>
+        )}
+
+        {showWind && windResult && (
+          <WindFlow3D
+            W={W}
+            D={D}
+            stories={stories}
+            result={windResult}
+            speedMs={windSpeedMs}
+            nightFactor={effLighting.nightFactor}
+            xrayMode={windXRay}
+          />
+        )}
+
+        {rainState?.enabled && rainAnalytics && (
+          <RainSimulation3D
+            W={W}
+            D={D}
+            stories={stories}
+            showUpperFloor={showUpperFloor}
+            showRoof={showRoof && visible('atap')}
+            hasPorch={hasWalls && hasFinishing}
+            nightFactor={effLighting.nightFactor}
+            rainState={rainState}
+            windAngleDeg={windAngleDeg}
+            analytics={rainAnalytics}
+          />
         )}
       </group>
     </InspectorContext.Provider>

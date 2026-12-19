@@ -73,10 +73,22 @@
     { "resource_id": "M.58", "type": "bahan", "name": "Paving Block K-300 Tebal 6 cm", "unit": "m2", "unit_price": "115000" },
     { "resource_id": "M.59", "type": "bahan", "name": "Waterproofing Coating Elastomer", "unit": "kg", "unit_price": "78000" },
     { "resource_id": "M.60", "type": "bahan", "name": "Serat Fiber Penguat Waterproofing", "unit": "m2", "unit_price": "18000" },
+    { "resource_id": "M.61", "type": "bahan", "name": "Genteng Beton Flat", "unit": "buah", "unit_price": "11500" },
+    { "resource_id": "M.62", "type": "bahan", "name": "Atap UPVC Double Layer / Alderon", "unit": "m2", "unit_price": "195000" },
+    { "resource_id": "M.63", "type": "bahan", "name": "Insulasi Aluminium Foil Bubble Double Side", "unit": "m2", "unit_price": "24000" },
+    { "resource_id": "M.64", "type": "bahan", "name": "Papan Lisplang GRC / Kalsiplank 20 cm", "unit": "m'", "unit_price": "32000" },
+    { "resource_id": "M.65", "type": "bahan", "name": "Talang Air PVC Kotak + Aksesoris", "unit": "m'", "unit_price": "58000" },
+    { "resource_id": "M.66", "type": "bahan", "name": "Kabel NYM 3x4 mm2 SNI", "unit": "m'", "unit_price": "32000" },
+    { "resource_id": "M.67", "type": "bahan", "name": "Rod Grounding Tembaga 5/8\" + Kabel BC 16 mm2", "unit": "set", "unit_price": "680000" },
+    { "resource_id": "M.68", "type": "bahan", "name": "Lampu Dinding / Taman Eksterior Waterproof IP65", "unit": "buah", "unit_price": "215000" },
+    { "resource_id": "M.69", "type": "bahan", "name": "Pintu Kamar Mandi PVC / Aluminium Lengkap Kusen", "unit": "unit", "unit_price": "780000" },
+    { "resource_id": "M.70", "type": "bahan", "name": "Baja Profil WF / H-Beam SNI", "unit": "kg", "unit_price": "19500" },
+    { "resource_id": "M.71", "type": "bahan", "name": "Besi Hollow Galvanis 40x60 / 40x40 (6m)", "unit": "batang", "unit_price": "145000" },
 
     { "resource_id": "E.01", "type": "peralatan", "name": "Sewa Concrete Mixer (Molen 0.35 m3)", "unit": "jam", "unit_price": "65000" },
     { "resource_id": "E.02", "type": "peralatan", "name": "Sewa Concrete Vibrator", "unit": "jam", "unit_price": "45000" },
     { "resource_id": "E.03", "type": "peralatan", "name": "Sewa Stamper Kuda / Plate Compactor", "unit": "jam", "unit_price": "75000" },
-    { "resource_id": "E.04", "type": "peralatan", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "unit_price": "25000" }
+    { "resource_id": "E.04", "type": "peralatan", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "unit_price": "25000" },
+    { "resource_id": "E.05", "type": "peralatan", "name": "Sewa Jackhammer / Mesin Las Listrik", "unit": "jam", "unit_price": "85000" }
   ]
 }

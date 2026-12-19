@@ -1,9 +1,33 @@
-import { useMemo } from 'react'
-import { Canvas } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Home } from 'lucide-react'
 import type { PreviewRow } from '../m1_ahsp/Preview3DModal'
-import { buildConfig, getFootprint, House, type StageId } from '../m1_ahsp/HouseScene3D'
+
+const OverviewHeroCanvas = lazy(() => import('./OverviewHeroCanvas'))
+
+/** Lightweight footprint estimate so OverviewHero stays free of Three.js imports on initial paint. */
+function estimateHeroStats(rows: PreviewRow[]): { stories: 1 | 2; approxArea: number } {
+  let floorArea = 0
+  let concreteVol = 0
+  let hasSlabFormwork = false
+  for (const r of rows) {
+    const n = r.item.name.toLowerCase()
+    const u = r.item.unit.toLowerCase()
+    if ((n.includes('lantai') || n.includes('keramik') || n.includes('granit') || n.includes('plafon')) && u === 'm2' && !n.includes('plint') && !n.includes('paving')) {
+      floorArea = Math.max(floorArea, r.volume)
+    }
+    if (n.includes('bekisting') && (n.includes('balok') || n.includes('pelat'))) {
+      hasSlabFormwork = true
+    }
+    if (n.includes('beton') && u === 'm3') {
+      concreteVol += r.volume
+    }
+  }
+  const stories: 1 | 2 = hasSlabFormwork || (floorArea >= 75 && concreteVol >= 15) ? 2 : 1
+  const perFloor = stories === 2 && floorArea > 0 ? floorArea / 2 : floorArea
+  const W = perFloor <= 0 ? 8.0 : Math.min(10.6, Math.max(7.6, Math.sqrt(perFloor * 1.25)))
+  const D = perFloor <= 0 ? 10.0 : Math.min(12.6, Math.max(9.6, W * 1.25))
+  return { stories, approxArea: Math.round(W * D * stories) }
+}
 
 export interface OverviewHeroProps {
   projectName: string
@@ -11,7 +35,7 @@ export interface OverviewHeroProps {
   previewRows: PreviewRow[]
   grandTotalNumber: number
   catalogCount: number
-  onOpenModule: (mod: 'm1' | 'm2' | 'm3') => void
+  onOpenModule: (mod: 'm1' | 'm2' | 'm3' | 'm4') => void
   onOpen3DStudio: () => void
 }
 
@@ -135,23 +159,37 @@ export function OverviewHero({
   const hasActive = previewRows.length > 0
   const effectiveRows = hasActive ? previewRows : SHOWCASE_PREVIEW_ROWS
 
-  const cfg = useMemo(() => buildConfig(effectiveRows), [effectiveRows])
-  const stories = cfg.defaultStories
-  const { W, D } = useMemo(() => getFootprint(cfg.floorArea, stories), [cfg.floorArea, stories])
-
-  const allStagesVisible = (id: StageId) => cfg.stageCounts[id] > 0
-  const maxSide = Math.max(W, D)
-  const isTwoStory = stories === 2
-  const camMult = isTwoStory ? 1.25 : 1.0
-  const cameraPos: [number, number, number] = [
-    (maxSide * 1.38 + 3.2) * camMult,
-    (maxSide * 0.72 + 2.6) * (isTwoStory ? 1.28 : 1.0),
-    (maxSide * 1.52 + 3.4) * camMult,
-  ]
-  const targetY = isTwoStory ? 2.6 : 1.35
-
+  const { stories, approxArea } = useMemo(() => estimateHeroStats(effectiveRows), [effectiveRows])
   const compactRab = formatCompactIDR(grandTotalNumber)
-  const approxArea = Math.round(W * D * stories)
+
+  // Defer WebGL canvas initialization slightly so hero LCP headline paints immediately.
+  const [mountCanvas, setMountCanvas] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(
+        () => {
+          if (!cancelled) setMountCanvas(true)
+        },
+        { timeout: 300 },
+      )
+      return () => {
+        cancelled = true
+        w.cancelIdleCallback?.(id)
+      }
+    }
+    const timer = window.setTimeout(() => {
+      if (!cancelled) setMountCanvas(true)
+    }, 80)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [])
 
   return (
     <section className="arch-grid-bg relative overflow-hidden rounded-3xl border border-neutral-200/80 bg-white px-6 pb-8 pt-7 sm:px-12 sm:pb-10 sm:pt-9">
@@ -178,64 +216,29 @@ export function OverviewHero({
           </span>
         </div>
 
-        {/* Layer 10: Transparent 3D Architectural House */}
+        {/* Layer 10: Lazy-Mounted 3D Architectural House */}
         <div className="relative z-10 mx-auto h-[320px] w-full max-w-[680px] sm:h-[400px] lg:h-[470px]">
-          <Canvas
-            key={`hero-${W.toFixed(1)}-${D.toFixed(1)}-${stories}`}
-            shadows
-            dpr={[1, 2]}
-            gl={{ alpha: true, antialias: true }}
-            camera={{ position: cameraPos, fov: 36 }}
-          >
-            <hemisphereLight args={['#ffffff', '#d4d4d8', 0.9]} />
-            <directionalLight
-              position={[12, 18, 10]}
-              color="#fffdf8"
-              intensity={1.55}
-              castShadow
-              shadow-mapSize={[1024, 1024]}
-              shadow-bias={-0.0004}
-              shadow-camera-left={-15}
-              shadow-camera-right={15}
-              shadow-camera-top={15}
-              shadow-camera-bottom={-15}
-            />
-            <directionalLight position={[-8, 6, -8]} color="#e0f2fe" intensity={0.35} />
-
-            <House
-              W={W}
-              D={D}
-              stories={stories}
-              cfg={cfg}
-              visible={allStagesVisible}
-              viewLayer="full"
-              sunset={false}
-            />
-
-            <ContactShadows
-              position={[0, -0.34, 0.45]}
-              opacity={0.26}
-              scale={32}
-              blur={2.5}
-              far={12}
-            />
-            <OrbitControls
-              makeDefault
-              enableZoom={false}
-              enablePan={false}
-              autoRotate
-              autoRotateSpeed={0.55}
-              target={[0, targetY, 0.25]}
-              maxPolarAngle={Math.PI / 2.08}
-              minPolarAngle={Math.PI / 4.2}
-            />
-          </Canvas>
+          {mountCanvas ? (
+            <Suspense
+              fallback={
+                <div className="flex h-full w-full items-center justify-center">
+                  <div className="h-44 w-64 animate-pulse rounded-3xl bg-neutral-100/80" />
+                </div>
+              }
+            >
+              <OverviewHeroCanvas effectiveRows={effectiveRows} />
+            </Suspense>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <div className="h-44 w-64 rounded-3xl bg-neutral-100/70" />
+            </div>
+          )}
 
           {/* Floating Status Pill */}
           <button
             type="button"
             onClick={() => (hasActive ? onOpen3DStudio() : onOpenModule('m1'))}
-            className="absolute right-2 top-8 z-20 flex items-center gap-3 rounded-2xl border border-neutral-200/90 bg-white/95 px-3.5 py-2.5 text-left shadow-lg shadow-black/[0.04] backdrop-blur-md transition hover:-translate-y-0.5 sm:right-6 sm:top-16"
+            className="absolute right-2 top-3 z-20 flex items-center gap-3 rounded-2xl border border-neutral-200/90 bg-white/95 px-3.5 py-2.5 text-left shadow-lg shadow-black/[0.04] backdrop-blur-md transition hover:-translate-y-0.5 sm:right-6 sm:top-12"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white">
               <Home className="h-4 w-4" />

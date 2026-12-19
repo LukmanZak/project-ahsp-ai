@@ -319,3 +319,59 @@ class AgentTraceStep(BaseModel):
     path: str | None = None
     status: Literal["done", "warn"] = "done"
     ms: int = 0
+
+
+class RABAuditFinding(BaseModel):
+    finding_id: str
+    severity: Literal["critical", "warning", "info"]
+    category: str
+    title: str
+    description: str
+    recommended_ahsp_code: str | None = None
+    recommended_ahsp_name: str | None = None
+    recommended_volume: Decimal | None = None
+    recommendation_reason: str = ""
+
+
+class RABAuditResponse(BaseModel):
+    project_name: str
+    total_items_checked: int
+    score: int = Field(ge=0, le=100)
+    grade: str
+    critical_count: int
+    warning_count: int
+    info_count: int
+    summary: str
+    findings: list[RABAuditFinding]
+    engine_metadata: EngineMetadata = Field(
+        default_factory=lambda: EngineMetadata(formula_version="AHSP-PUPR-AUDIT-v1")
+    )
+
+
+class HSDImportRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    content_base64: str = Field(..., min_length=4)
+
+
+class HSDImportLine(BaseModel):
+    resource_id: str
+    resource_type: str
+    name: str
+    unit: str
+    baseline_price: Decimal
+    local_price: Decimal
+    delta_amount: Decimal
+    delta_pct: Decimal
+
+
+class HSDImportResponse(BaseModel):
+    filename: str
+    rows_read: int
+    matched_count: int
+    skipped_count: int
+    unmatched_rows: list[str]
+    matched_lines: list[HSDImportLine]
+    price_overrides: dict[str, Decimal]
+    engine_metadata: EngineMetadata = Field(
+        default_factory=lambda: EngineMetadata(formula_version="AHSP-PUPR-HSD-IMPORT-v1")
+    )

@@ -106,3 +106,10 @@ class ScheduleAnalysisResponse(BaseModel):
     engine_metadata: EngineMetadata = Field(
         default_factory=lambda: EngineMetadata(formula_version="AHSP-PUPR-SCHED-v1")
     )
+
+
+class SchedulePDFRequest(ScheduleAnalysisRequest):
+    company_name: str = Field(default="PT Konstruksi Presisi Nusantara", max_length=120)
+    client_name: str = Field(default="Pemilik Proyek", max_length=120)
+    project_manager: str = Field(default="Ir. Budi Santoso", max_length=120)
+    notes: str = Field(default="", max_length=1500)

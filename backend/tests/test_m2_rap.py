@@ -124,7 +124,7 @@ def test_cement_bag_rebar_diameter_and_overrides(m2_calc: RAPCalculator) -> None
 def test_all_hsd_resources_have_valid_procurement_rules(repo: AHSPRepository) -> None:
     hsd = repo.list_hsd()
     rules = {r.resource_id: r for r in list_all_procurement_rules()}
-    assert len(hsd) == 74
+    assert len(hsd) == 86
     assert len(rules) == len(hsd)
     for res in hsd:
         assert res["resource_id"] in rules
@@ -182,7 +182,7 @@ def test_m2_api_end_to_end_smoke() -> None:
     r_rules = client.get("/api/v1/m2/procurement-rules?cement_bag_kg=40&rebar_diameter_mm=12")
     assert r_rules.status_code == 200
     rules = r_rules.json()
-    assert len(rules) == 74
+    assert len(rules) == 86
     assert any(r["resource_id"] == "M.01" and "40 kg" in r["market_unit"] for r in rules)
 
     payload = {

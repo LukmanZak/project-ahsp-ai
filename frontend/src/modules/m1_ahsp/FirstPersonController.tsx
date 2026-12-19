@@ -44,8 +44,11 @@ interface FirstPersonControllerProps {
   onHudUpdate: (hud: FpsHudState) => void
   onToggleDoor: (door: DoorId) => void
   onInspectElement?: (el: InspectableElementId) => void
+  inspectEnabled?: boolean
   mepOnlyInspect?: boolean
   onToggleXRay?: () => void
+  onToggleRoomLight?: () => void
+  onToggleAllLights?: () => void
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -146,8 +149,11 @@ export function FirstPersonController({
   onHudUpdate,
   onToggleDoor,
   onInspectElement,
+  inspectEnabled = false,
   mepOnlyInspect = false,
   onToggleXRay,
+  onToggleRoomLight,
+  onToggleAllLights,
 }: FirstPersonControllerProps) {
   const { camera, gl, scene } = useThree()
   const metrics = useMemo(() => getHouseLayoutMetrics(W, D, stories), [W, D, stories])
@@ -177,10 +183,16 @@ export function FirstPersonController({
   toggleDoorCbRef.current = onToggleDoor
   const inspectCbRef = useRef(onInspectElement)
   inspectCbRef.current = onInspectElement
+  const inspectEnabledRef = useRef(inspectEnabled)
+  inspectEnabledRef.current = inspectEnabled
   const mepOnlyRef = useRef(mepOnlyInspect)
   mepOnlyRef.current = mepOnlyInspect
   const toggleXRayCbRef = useRef(onToggleXRay)
   toggleXRayCbRef.current = onToggleXRay
+  const toggleRoomLightCbRef = useRef(onToggleRoomLight)
+  toggleRoomLightCbRef.current = onToggleRoomLight
+  const toggleAllLightsCbRef = useRef(onToggleAllLights)
+  toggleAllLightsCbRef.current = onToggleAllLights
 
   // Configure FPS perspective projection on mount
   useEffect(() => {
@@ -263,7 +275,7 @@ export function FirstPersonController({
 
     const handlePointerDown = (e: PointerEvent) => {
       if (document.pointerLockElement === dom) {
-        if (e.button === 0 && aimedElementRef.current && inspectCbRef.current) {
+        if (e.button === 0 && inspectEnabledRef.current && aimedElementRef.current && inspectCbRef.current) {
           inspectCbRef.current(aimedElementRef.current)
         }
         return
@@ -322,7 +334,13 @@ export function FirstPersonController({
         toggleDoorCbRef.current(nearDoorRef.current)
       } else if (e.code === 'KeyX' && toggleXRayCbRef.current) {
         toggleXRayCbRef.current()
-      } else if (e.code === 'KeyI' && aimedElementRef.current && inspectCbRef.current) {
+      } else if (e.code === 'KeyL') {
+        if (e.shiftKey) {
+          toggleAllLightsCbRef.current?.()
+        } else {
+          toggleRoomLightCbRef.current?.()
+        }
+      } else if (e.code === 'KeyI' && inspectEnabledRef.current && aimedElementRef.current && inspectCbRef.current) {
         inspectCbRef.current(aimedElementRef.current)
       } else if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
         if (document.pointerLockElement === dom) {
@@ -584,10 +602,13 @@ export function FirstPersonController({
     }
     nearDoorRef.current = nearDoor
 
-    // Throttled center-screen raycast for 3D Cost Inspector (penetrates ghost walls when mepOnly is active)
-    aimTimerRef.current += dt
-    if (aimTimerRef.current >= 0.12) {
-      aimTimerRef.current = 0
+    // Throttled center-screen raycast for 3D Cost Inspector (only when inspect mode is enabled)
+    if (!inspectEnabledRef.current) {
+      aimedElementRef.current = null
+    } else {
+      aimTimerRef.current += dt
+      if (aimTimerRef.current >= 0.12) {
+        aimTimerRef.current = 0
       if (!raycasterRef.current) {
         raycasterRef.current = new THREE.Raycaster()
         raycasterRef.current.far = 16
@@ -637,7 +658,8 @@ export function FirstPersonController({
         }
       }
 
-      aimedElementRef.current = foundInspectId
+        aimedElementRef.current = foundInspectId
+      }
     }
 
     const zone = getZoneName(p.x, p.z, p.floor, W, D, stories)

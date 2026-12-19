@@ -53,13 +53,13 @@ STAGE_META = {
 def map_item_to_stage(category: str, name: str) -> str:
     c = category.lower()
     n = name.lower()
-    if "persiapan" in c:
+    if "persiapan" in c or "pembongkaran" in c:
         return "persiapan"
     if "tanah" in c:
         return "tanah"
     if "pondasi" in c:
         return "pondasi"
-    if "beton" in c:
+    if "beton" in c or "baja" in c or "besi" in c:
         return "struktur"
     if "dinding" in c:
         return "dinding"

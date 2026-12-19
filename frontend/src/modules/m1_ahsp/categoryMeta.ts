@@ -4,6 +4,7 @@ import {
   ClipboardList,
   DoorOpen,
   Droplets,
+  Hammer,
   Home,
   Landmark,
   LayoutGrid,
@@ -11,6 +12,7 @@ import {
   PaintRoller,
   Sparkles,
   Trees,
+  Wrench,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
@@ -59,6 +61,12 @@ export function getCategoryStyle(category: string): CategoryStyle {
   }
   if (c.includes('eksterior') || c.includes('waterproofing')) {
     return { icon: Trees, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Eksterior' }
+  }
+  if (c.includes('pembongkaran')) {
+    return { icon: Hammer, bg: 'bg-amber-50', text: 'text-amber-700', shortLabel: 'Bongkaran' }
+  }
+  if (c.includes('besi') || c.includes('baja')) {
+    return { icon: Wrench, bg: 'bg-slate-100', text: 'text-slate-700', shortLabel: 'Besi & Baja' }
   }
   return { icon: ClipboardList, bg: 'bg-neutral-100', text: 'text-neutral-700', shortLabel: 'Persiapan' }
 }

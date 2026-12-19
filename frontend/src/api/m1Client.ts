@@ -511,6 +511,85 @@ export const m1Api = {
       return { deleted: true }
     }
   },
+  auditRab: (payload: {
+    project_name: string
+    region_id: string
+    items: Array<{ ahsp_code: string; volume: number }>
+    overhead_pct: number
+    ppn_pct: number
+    price_overrides: Record<string, number>
+  }) =>
+    requestJson<RABAuditResponse>(`${BASE}/audit-rab`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  downloadHsdTemplate: async (): Promise<void> => {
+    const res = await fetch(`${BASE}/hsd-template-xlsx`)
+    if (!res.ok) {
+      throw new Error(`Gagal mengunduh template HSD (HTTP ${res.status})`)
+    }
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'Template_HSD_Toko_AHSP.xlsx'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+  },
+  importHsd: (payload: { filename: string; content_base64: string }) =>
+    requestJson<HSDImportResponse>(`${BASE}/import-hsd`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+}
+
+export interface RABAuditFinding {
+  finding_id: string
+  severity: 'critical' | 'warning' | 'info'
+  category: string
+  title: string
+  description: string
+  recommended_ahsp_code: string | null
+  recommended_ahsp_name: string | null
+  recommended_volume: string | null
+  recommendation_reason: string
+}
+
+export interface RABAuditResponse {
+  project_name: string
+  total_items_checked: number
+  score: number
+  grade: string
+  critical_count: number
+  warning_count: number
+  info_count: number
+  summary: string
+  findings: RABAuditFinding[]
+  engine_metadata: EngineMetadata
+}
+
+export interface HSDImportLine {
+  resource_id: string
+  resource_type: string
+  name: string
+  unit: string
+  baseline_price: string
+  local_price: string
+  delta_amount: string
+  delta_pct: string
+}
+
+export interface HSDImportResponse {
+  filename: string
+  rows_read: number
+  matched_count: number
+  skipped_count: number
+  unmatched_rows: string[]
+  matched_lines: HSDImportLine[]
+  price_overrides: Record<string, string>
+  engine_metadata: EngineMetadata
 }
 
 const STORAGE_KEY = 'ahsp_saved_projects_v1'

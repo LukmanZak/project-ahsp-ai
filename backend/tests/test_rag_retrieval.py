@@ -173,3 +173,18 @@ def test_api_estimate_nl_excludes_rejected_items_from_total() -> None:
     assert body_mixed["lines"][1]["calculation"] is None
     assert body_mixed["lines"][1]["selected_hit"] is None
     assert Decimal(body_mixed["grand_total"]) == Decimal(r_valid_only.json()["grand_total"])
+
+
+def test_expanded_catalog_new_categories_retrieval(offline_rag: HybridRAGEngine) -> None:
+    new_queries = [
+        ("pasang atap genteng beton flat", "A.4.5.2.1"),
+        ("atap upvc alderon double layer", "A.4.5.2.38"),
+        ("sistem grounding arde tembaga", "A.5.1.1.5"),
+        ("pembongkaran beton bertulang jackhammer", "A.2.2.1.13"),
+        ("konstruksi baja profil WF H-Beam", "A.4.2.1.1"),
+        ("pintu kamar mandi pvc lengkap kusen", "A.4.6.1.8"),
+    ]
+    for query, expected in new_queries:
+        hits = offline_rag.search(query, top_k=3)
+        codes = [h.item.code for h in hits]
+        assert expected in codes, f"Expected {expected} in top-3 for '{query}', got {codes}"

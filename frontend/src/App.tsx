@@ -1,18 +1,28 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowUpRight, Box, Layers, ShieldCheck } from 'lucide-react'
 import { m1Api, type HealthResponse } from './api/m1Client'
 import { M1Workspace, type M1WorkspaceSummary } from './modules/m1_ahsp/M1Workspace'
-import { M2Workspace, type ActiveProjectDraft } from './modules/m2_rap/M2Workspace'
-import { M3Workspace } from './modules/m3_schedule/M3Workspace'
+import type { ActiveProjectDraft } from './modules/m2_rap/M2Workspace'
 import { OverviewHero } from './modules/overview/OverviewHero'
 
-type ActiveModule = 'overview' | 'm1' | 'm2' | 'm3'
+const M2Workspace = lazy(() =>
+  import('./modules/m2_rap/M2Workspace').then((m) => ({ default: m.M2Workspace })),
+)
+const M3Workspace = lazy(() =>
+  import('./modules/m3_schedule/M3Workspace').then((m) => ({ default: m.M3Workspace })),
+)
+const M4Workspace = lazy(() =>
+  import('./modules/m4_opname/M4Workspace').then((m) => ({ default: m.M4Workspace })),
+)
+
+type ActiveModule = 'overview' | 'm1' | 'm2' | 'm3' | 'm4'
 
 const NAV_ITEMS: Array<{ id: ActiveModule; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'm1', label: 'RAB AHSP' },
   { id: 'm2', label: 'RAP & Belanja' },
   { id: 'm3', label: 'Kurva-S' },
+  { id: 'm4', label: 'Opname' },
 ]
 
 export default function App() {
@@ -71,12 +81,6 @@ export default function App() {
                 </button>
               )
             })}
-            <span
-              className="cursor-default text-xs font-medium text-neutral-300"
-              title="Segera hadir: Opname Progres & Earned Value (EVM)"
-            >
-              Opname
-            </span>
           </nav>
 
           {/* Right CTA & Guarantee Pill */}
@@ -115,7 +119,7 @@ export default function App() {
 
         {/* Mobile Module Switcher */}
         <div className="border-t border-neutral-100 px-4 py-2 md:hidden">
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-neutral-100 p-1">
+          <div className="grid grid-cols-5 gap-1 rounded-xl bg-neutral-100 p-1">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
@@ -161,18 +165,51 @@ export default function App() {
         </div>
 
         {activeModule === 'm2' && (
-          <M2Workspace
-            activeDraft={activeDraft}
-            onBackToM1={() => setActiveModule('m1')}
-            onOpenModule3={() => setActiveModule('m3')}
-          />
+          <Suspense
+            fallback={
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-neutral-100 bg-neutral-50/50 text-xs font-medium text-neutral-500">
+                Memuat workspace RAP &amp; Belanja...
+              </div>
+            }
+          >
+            <M2Workspace
+              activeDraft={activeDraft}
+              onBackToM1={() => setActiveModule('m1')}
+              onOpenModule3={() => setActiveModule('m3')}
+            />
+          </Suspense>
         )}
 
         {activeModule === 'm3' && (
-          <M3Workspace
-            activeDraft={activeDraft}
-            onBackToM1={() => setActiveModule('m1')}
-          />
+          <Suspense
+            fallback={
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-neutral-100 bg-neutral-50/50 text-xs font-medium text-neutral-500">
+                Memuat workspace Jadwal &amp; Kurva-S...
+              </div>
+            }
+          >
+            <M3Workspace
+              activeDraft={activeDraft}
+              onBackToM1={() => setActiveModule('m1')}
+              onOpenModule4={() => setActiveModule('m4')}
+            />
+          </Suspense>
+        )}
+
+        {activeModule === 'm4' && (
+          <Suspense
+            fallback={
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-neutral-100 bg-neutral-50/50 text-xs font-medium text-neutral-500">
+                Memuat workspace Opname &amp; EVM...
+              </div>
+            }
+          >
+            <M4Workspace
+              activeDraft={activeDraft}
+              onBackToM1={() => setActiveModule('m1')}
+              onOpenModule3={() => setActiveModule('m3')}
+            />
+          </Suspense>
         )}
       </main>
     </div>

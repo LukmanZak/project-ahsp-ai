@@ -32,7 +32,11 @@ class Settings(BaseSettings):
     sqlite_db_path: Path = (
         Path("/tmp/ahsp_catalog.db") if IS_VERCEL else (DATA_DIR / "ahsp_catalog.db")
     )
-    embeddings_cache_path: Path = DATA_DIR / ".embeddings_cache.npz"
+    embeddings_cache_path: Path = (
+        Path("/tmp/.embeddings_cache.npz")
+        if IS_VERCEL
+        else (DATA_DIR / ".embeddings_cache.npz")
+    )
 
     @property
     def cors_origin_list(self) -> list[str]:

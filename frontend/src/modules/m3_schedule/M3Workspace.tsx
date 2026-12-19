@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   ChevronDown,
+  ClipboardCheck,
   FileSpreadsheet,
+  FileText,
   FolderOpen,
   Loader2,
   Plus,
@@ -12,6 +15,7 @@ import {
   Trash2,
   TrendingUp,
   Wallet,
+  X,
 } from 'lucide-react'
 import { m1Api, type SavedProjectRecord } from '../../api/m1Client'
 import { EstimatorAgentBadge } from '../../components/EstimatorAgentBadge'
@@ -23,11 +27,13 @@ import {
   type TerminMilestone,
 } from '../../api/m3Client'
 import type { ActiveProjectDraft } from '../m2_rap/M2Workspace'
+import { loadContractorBranding, saveContractorBranding } from '../../utils/brandingStorage'
 import { formatIDR } from '../../utils/format'
 
 interface M3WorkspaceProps {
   activeDraft: ActiveProjectDraft | null
   onBackToM1: () => void
+  onOpenModule4?: () => void
 }
 
 function buildDefaultTermins(totalWeeks: number): TerminMilestone[] {
@@ -52,11 +58,18 @@ function compactJuta(num: number): string {
   return `${sign}${Math.round(abs)}`
 }
 
-export function M3Workspace({ activeDraft, onBackToM1 }: M3WorkspaceProps) {
+export function M3Workspace({ activeDraft, onBackToM1, onOpenModule4 }: M3WorkspaceProps) {
   const [savedProjects, setSavedProjects] = useState<SavedProjectRecord[]>([])
   const [sourceMode, setSourceMode] = useState<'active' | 'saved'>('active')
   const [selectedSaved, setSelectedSaved] = useState<SavedProjectRecord | null>(null)
   const [showSourceMenu, setShowSourceMenu] = useState(false)
+  const [showPdfMenu, setShowPdfMenu] = useState(false)
+  const initialBranding = useMemo(() => loadContractorBranding(), [])
+  const [pdfCompany, setPdfCompany] = useState(initialBranding.companyName)
+  const [pdfClient, setPdfClient] = useState(initialBranding.clientName)
+  const [pdfPm, setPdfPm] = useState(initialBranding.projectManager)
+  const [pdfNotes, setPdfNotes] = useState('')
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
 
   const [totalWeeks, setTotalWeeks] = useState<number>(12)
   const [materialLeadWeeks, setMaterialLeadWeeks] = useState<number>(1)
@@ -171,6 +184,31 @@ export function M3Workspace({ activeDraft, onBackToM1 }: M3WorkspaceProps) {
     }
   }
 
+  const handleExportPdf = async () => {
+    if (!requestPayload) return
+    setIsExportingPdf(true)
+    setErrorMsg(null)
+    try {
+      const saved = saveContractorBranding({
+        companyName: pdfCompany,
+        clientName: pdfClient,
+        projectManager: pdfPm,
+      })
+      await m3Api.exportPdf({
+        ...requestPayload,
+        company_name: saved.companyName,
+        client_name: saved.clientName,
+        project_manager: saved.projectManager,
+        notes: pdfNotes.trim(),
+      })
+      setShowPdfMenu(false)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal export PDF Kurva-S')
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }
+
   const terminSumPct = termins.reduce((acc, t) => acc + Number(t.pct_of_contract || 0), 0)
 
   if (!effectiveProject || effectiveProject.items.length === 0) {
@@ -278,6 +316,92 @@ export function M3Workspace({ activeDraft, onBackToM1 }: M3WorkspaceProps) {
               )}
             </div>
 
+            <div className="relative">
+              <button
+                type="button"
+                disabled={!schedule}
+                onClick={() => {
+                  const latest = loadContractorBranding()
+                  setPdfCompany(latest.companyName)
+                  setPdfClient(latest.clientName)
+                  setPdfPm(latest.projectManager)
+                  setShowPdfMenu((v) => !v)
+                  setShowSourceMenu(false)
+                }}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F1115] transition hover:border-[#0F1115] disabled:opacity-40"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
+                PDF Kurva-S
+              </button>
+
+              {showPdfMenu && (
+                <div className="absolute right-0 top-11 z-30 w-72 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#0F1115]">Detail PDF Kurva-S &amp; Gantt</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowPdfMenu(false)}
+                      className="text-neutral-400 hover:text-[#0F1115]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <div>
+                      <label className="text-neutral-500">Nama Perusahaan</label>
+                      <input
+                        type="text"
+                        value={pdfCompany}
+                        onChange={(e) => setPdfCompany(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-neutral-500">Klien / Pemilik Proyek</label>
+                      <input
+                        type="text"
+                        value={pdfClient}
+                        onChange={(e) => setPdfClient(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-neutral-500">Project Manager</label>
+                      <input
+                        type="text"
+                        value={pdfPm}
+                        onChange={(e) => setPdfPm(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-neutral-500">Catatan (opsional)</label>
+                      <input
+                        type="text"
+                        value={pdfNotes}
+                        onChange={(e) => setPdfNotes(e.target.value)}
+                        placeholder="Mis. Jadwal mengacu SPK rev.1"
+                        className="mt-1 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isExportingPdf}
+                      onClick={handleExportPdf}
+                      className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      {isExportingPdf ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5" />
+                      )}
+                      Unduh PDF Landscape (A4)
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               disabled={isExporting || !schedule}
@@ -291,6 +415,18 @@ export function M3Workspace({ activeDraft, onBackToM1 }: M3WorkspaceProps) {
               )}
               Export Excel Kurva-S
             </button>
+
+            {onOpenModule4 && (
+              <button
+                type="button"
+                onClick={onOpenModule4}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-[#2563EB] transition hover:bg-blue-100"
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Opname &amp; EVM
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 

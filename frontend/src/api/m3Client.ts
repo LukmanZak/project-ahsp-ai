@@ -67,6 +67,13 @@ export interface ScheduleAnalysisRequest {
   material_lead_weeks: number
 }
 
+export interface SchedulePDFRequest extends ScheduleAnalysisRequest {
+  company_name?: string
+  client_name?: string
+  project_manager?: string
+  notes?: string
+}
+
 export interface ScheduleAnalysisResponse {
   project_name: string
   region_id: string
@@ -122,6 +129,29 @@ export const m3Api = {
     const disposition = res.headers.get('Content-Disposition') || ''
     const match = disposition.match(/filename="?([^"]+)"?/)
     const filename = match ? match[1] : 'KurvaS_Cashflow.xlsx'
+
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+  },
+  exportPdf: async (payload: SchedulePDFRequest): Promise<void> => {
+    const res = await fetch(`${BASE}/export-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) {
+      throw new Error(`Gagal export PDF Kurva-S (HTTP ${res.status})`)
+    }
+    const blob = await res.blob()
+    const disposition = res.headers.get('Content-Disposition') || ''
+    const match = disposition.match(/filename="?([^"]+)"?/)
+    const filename = match ? match[1] : 'KurvaS_Gantt.pdf'
 
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')

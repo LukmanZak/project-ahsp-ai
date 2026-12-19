@@ -22,7 +22,9 @@ from app.modules.m1_ahsp.calculator import (
 )
 from app.modules.m1_ahsp.chat_orchestrator import stream_chat_estimate
 from app.modules.m1_ahsp.excel_exporter import build_rab_excel
+from app.modules.m1_ahsp.hsd_importer import build_hsd_template_xlsx, parse_hsd_bytes
 from app.modules.m1_ahsp.pdf_exporter import build_rab_proposal_pdf
+from app.modules.m1_ahsp.rab_auditor import audit_rab_batch
 from app.modules.m1_ahsp.rag_engine import HybridRAGEngine
 from app.modules.m1_ahsp.schemas import (
     AHSPItem,
@@ -36,11 +38,14 @@ from app.modules.m1_ahsp.schemas import (
     CategoryDiff,
     ChatEstimateRequest,
     EngineMetadata,
+    HSDImportRequest,
+    HSDImportResponse,
     HSDResource,
     MatchDecision,
     NaturalLanguageEstimateRequest,
     NaturalLanguageEstimateResponse,
     ParsedWorkLine,
+    RABAuditResponse,
     RABProposalPDFRequest,
     RegionPreset,
     RetrievalEvidence,
@@ -540,3 +545,38 @@ def chat_stream(req: ChatEstimateRequest) -> StreamingResponse:
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.post("/audit-rab", response_model=RABAuditResponse)
+def audit_rab(req: BatchCalculationRequest) -> RABAuditResponse:
+    repo, _, _, calc = get_services()
+    try:
+        batch = calc.calculate_batch(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    catalog_map = {it["code"].upper(): it for it in repo.list_ahsp_items()}
+    return audit_rab_batch(batch, catalog_map)
+
+
+@router.get("/hsd-template-xlsx")
+def download_hsd_template() -> Response:
+    repo, *_ = get_services()
+    xlsx_bytes = build_hsd_template_xlsx(repo.list_hsd())
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="Template_HSD_Toko_AHSP.xlsx"'},
+    )
+
+
+@router.post("/import-hsd", response_model=HSDImportResponse)
+def import_hsd(req: HSDImportRequest) -> HSDImportResponse:
+    repo, *_ = get_services()
+    try:
+        raw_bytes = base64.b64decode(req.content_base64, validate=True)
+        parsed = parse_hsd_bytes(req.filename, raw_bytes, repo.get_hsd_map())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Gagal membaca file HSD: {exc}") from exc
+    return HSDImportResponse(**parsed)

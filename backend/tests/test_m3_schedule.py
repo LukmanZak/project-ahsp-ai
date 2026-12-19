@@ -150,3 +150,16 @@ def test_m3_api_endpoints_smoke() -> None:
         == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
     assert len(r_xlsx.content) > 4000
+
+    pdf_payload = {
+        **payload,
+        "company_name": "PT Karya Presisi — Studio",
+        "client_name": "Bpk. Andi Wijaya",
+        "project_manager": "Ir. Budi Santoso",
+        "notes": "Jadwal mengacu SPK rev.1 ±10 mg.",
+    }
+    r_pdf = client.post("/api/v1/m3/export-pdf", json=pdf_payload)
+    assert r_pdf.status_code == 200
+    assert r_pdf.headers["content-type"] == "application/pdf"
+    assert r_pdf.content.startswith(b"%PDF-")
+    assert len(r_pdf.content) > 2000

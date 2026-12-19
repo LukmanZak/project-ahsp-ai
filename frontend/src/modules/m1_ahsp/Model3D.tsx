@@ -419,6 +419,9 @@ export function InstancedGrid({ w, h, cell, thick, plane, stagger, color, jitter
   )
 }
 
+// Single shared unit cube buffer reused by every <Box /> via scale to cut ~180 GPU geometries down to 1.
+const UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1)
+
 export function Box({ size, pos, color, rough = 0.8, rot }: { size: [number, number, number]; pos: [number, number, number]; color: string; rough?: number; rot?: [number, number, number] }) {
   const xray = useContext(XRayContext)
   const highlight = useContext(HighlightContext)
@@ -428,8 +431,7 @@ export function Box({ size, pos, color, rough = 0.8, rot }: { size: [number, num
     highlight === 'selected' ? (xray ? 0.6 : 0.4) : highlight === 'hover' ? (xray ? 0.42 : 0.26) : 0
 
   return (
-    <mesh position={pos} rotation={rot} castShadow={!xray} receiveShadow={!xray}>
-      <boxGeometry args={size} />
+    <mesh geometry={UNIT_BOX_GEO} position={pos} rotation={rot} scale={size} castShadow={!xray} receiveShadow={!xray}>
       <meshStandardMaterial
         key={xray ? 'xray' : 'solid'}
         color={xray ? '#cbd5e1' : color}

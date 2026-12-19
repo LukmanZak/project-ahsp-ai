@@ -31,6 +31,7 @@ import {
   Search,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   Upload,
   X,
@@ -57,8 +58,10 @@ import { BoQImportModal } from './BoQImportModal'
 import { AuditTraceView, CalculatorCard } from './CalculatorCard'
 import { CatalogModal } from './CatalogModal'
 import { getCategoryStyle } from './categoryMeta'
+import { HsdImportModal } from './HsdImportModal'
 import type { PreviewRow } from './Preview3DModal'
 import type { MepSyncItem } from './costInspector'
+import { RabAuditModal } from './RabAuditModal'
 import { RetrievalCard } from './RetrievalCard'
 import { ScenarioCompareModal } from './ScenarioCompareModal'
 import type { ActiveProjectDraft } from '../m2_rap/M2Workspace'
@@ -207,6 +210,8 @@ export function M1Workspace({
   const [showCatalogModal, setShowCatalogModal] = useState(false)
   const [showBoqModal, setShowBoqModal] = useState(false)
   const [showCompareModal, setShowCompareModal] = useState(false)
+  const [showAuditModal, setShowAuditModal] = useState(false)
+  const [showHsdImportModal, setShowHsdImportModal] = useState(false)
   const [show3D, setShow3D] = useState(false)
   const [showHouse, setShowHouse] = useState(false)
 
@@ -1506,11 +1511,22 @@ export function M1Workspace({
                             />
                           </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowSettings(false)
+                            setShowHsdImportModal(true)
+                          }}
+                          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100"
+                        >
+                          <FileSpreadsheet className="h-3.5 w-3.5" />
+                          Import Harga Toko (HSD)
+                        </button>
                         {overrideCount > 0 && (
                           <button
                             type="button"
                             onClick={() => setPriceOverrides({})}
-                            className="mt-3 w-full rounded-lg border border-neutral-200 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50"
+                            className="mt-2 w-full rounded-lg border border-neutral-200 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50"
                           >
                             Reset {overrideCount} Harga Custom
                           </button>
@@ -1542,6 +1558,17 @@ export function M1Workspace({
               <div className="relative flex shrink-0 flex-wrap items-center gap-2">
                 {rows.length > 0 && (
                   <>
+                    <button
+                      type="button"
+                      onClick={() => setShowAuditModal(true)}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1115] transition hover:border-[#0F1115]"
+                      title="Audit Kelengkapan & Kewajaran RAB"
+                      aria-label="Audit Kelengkapan dan Kewajaran RAB"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#2563EB]" />
+                      <span className="hidden xl:inline">Audit</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => setShowCompareModal(true)}
@@ -1656,6 +1683,7 @@ export function M1Workspace({
                       setShowMoreMenu(next)
                     }}
                     title="Aksi lainnya"
+                    aria-label="Aksi lainnya"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition hover:border-[#0F1115] hover:text-[#0F1115]"
                   >
                     <MoreHorizontal className="h-4 w-4" />
@@ -2002,9 +2030,9 @@ export function M1Workspace({
                       <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#2563EB]">
                         {selectedRow.selectedHit.item.code}
                       </span>
-                      <h3 className="mt-1.5 text-sm font-bold text-[#0F1115]">
+                      <h2 className="mt-1.5 text-sm font-bold text-[#0F1115]">
                         {selectedRow.selectedHit.item.name}
-                      </h3>
+                      </h2>
                     </div>
 
                     {rightTab === 'calc' && (
@@ -2149,6 +2177,62 @@ export function M1Workspace({
           }))}
           onApplyScenarioB={handleApplyScenarioB}
           onClose={() => setShowCompareModal(false)}
+        />
+      )}
+
+      {showAuditModal && rows.length > 0 && (
+        <RabAuditModal
+          projectName={projectName}
+          regionId={regionId}
+          overheadPct={overheadPct}
+          ppnPct={ppnPct}
+          priceOverrides={priceOverrides}
+          items={rows.map((r) => ({
+            ahsp_code: r.selectedHit.item.code,
+            volume: r.volume,
+          }))}
+          onAddRecommendedItem={(code, volume) => {
+            const found = catalog.find((c) => c.code.toUpperCase() === code.toUpperCase())
+            if (!found) return
+            const syntheticHit: AHSPSearchHit = {
+              item: found,
+              evidence: {
+                rank: 1,
+                bm25_score: 1,
+                bm25_rank: 1,
+                vector_score: 1,
+                vector_rank: 1,
+                rrf_score: 0.032787,
+                exact_code_boost: 0.05,
+                matched_tokens: [found.code.toLowerCase()],
+                retrieval_mode: 'rab_audit_recommendation',
+              },
+            }
+            const newRow: WorkRow = {
+              id: `${found.code}-${Date.now()}`,
+              queryText: found.name,
+              volume: Math.max(0.01, volume),
+              unitWarning: null,
+              selectedHit: syntheticHit,
+              alternatives: [],
+            }
+            setRows((prev) => [...prev, newRow])
+            setSelectedId(newRow.id)
+            setSaveToast(`Ditambahkan dari Audit: ${found.code}`)
+            window.setTimeout(() => setSaveToast(null), 3000)
+          }}
+          onClose={() => setShowAuditModal(false)}
+        />
+      )}
+
+      {showHsdImportModal && (
+        <HsdImportModal
+          onApplyOverrides={(overrides, matchedCount) => {
+            setPriceOverrides((prev) => ({ ...prev, ...overrides }))
+            setSaveToast(`Menerapkan ${matchedCount} harga toko lokal (HSD)`)
+            window.setTimeout(() => setSaveToast(null), 3500)
+          }}
+          onClose={() => setShowHsdImportModal(false)}
         />
       )}
     </div>

@@ -1103,6 +1103,226 @@
         { "type": "bahan", "resource_id": "M.01", "name": "Semen Portland (PC)", "unit": "kg", "coefficient": "9.500" },
         { "type": "bahan", "resource_id": "M.05", "name": "Pasir Pasang", "unit": "m3", "coefficient": "0.028" }
       ]
+    },
+    {
+      "code": "A.4.5.2.1",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m2 Atap Genteng Beton Flat",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.2.1",
+      "aliases": ["genteng beton flat", "penutup atap genteng beton", "pasang genteng beton"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.200" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.010" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.010" },
+        { "type": "bahan", "resource_id": "M.61", "name": "Genteng Beton Flat", "unit": "buah", "coefficient": "10.000" },
+        { "type": "bahan", "resource_id": "M.15", "name": "Paku Biasa 5-12 cm", "unit": "kg", "coefficient": "0.050" }
+      ]
+    },
+    {
+      "code": "A.4.5.2.38",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m2 Atap UPVC Double Layer (Alderon)",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.2.38",
+      "aliases": ["atap upvc alderon", "atap alderon double layer", "kanopi upvc"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.180" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.090" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.009" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.009" },
+        { "type": "bahan", "resource_id": "M.62", "name": "Atap UPVC Double Layer / Alderon", "unit": "m2", "coefficient": "1.080" },
+        { "type": "bahan", "resource_id": "M.36", "name": "Self Drilling Screw Baja Ringan", "unit": "buah", "coefficient": "6.000" }
+      ]
+    },
+    {
+      "code": "A.4.5.2.40",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m2 Insulasi Aluminium Foil Bubble",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.2.40",
+      "aliases": ["insulasi aluminium foil", "peredam panas atap bubble", "alumunium foil atap"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.080" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.040" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.004" },
+        { "type": "bahan", "resource_id": "M.63", "name": "Insulasi Aluminium Foil Bubble Double Side", "unit": "m2", "coefficient": "1.100" },
+        { "type": "bahan", "resource_id": "M.36", "name": "Self Drilling Screw Baja Ringan", "unit": "buah", "coefficient": "4.000" }
+      ]
+    },
+    {
+      "code": "A.4.5.2.42",
+      "category": "Pekerjaan Atap",
+      "name": "Pemasangan 1 m' Lisplang GRC + Talang Air PVC Kotak",
+      "unit": "m'",
+      "regulation_ref": "AHSP Cipta Karya — A.4.5.2.42",
+      "aliases": ["lisplang grc kalsiplank", "talang air pvc kotak", "lisplang dan talang"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.180" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.015" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.009" },
+        { "type": "bahan", "resource_id": "M.64", "name": "Papan Lisplang GRC / Kalsiplank 20 cm", "unit": "m'", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.65", "name": "Talang Air PVC Kotak + Aksesoris", "unit": "m'", "coefficient": "1.050" },
+        { "type": "bahan", "resource_id": "M.32", "name": "Sekrup Gypsum & Ramset", "unit": "buah", "coefficient": "8.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.5",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 set Sistem Grounding / Arde Tembaga",
+      "unit": "set",
+      "regulation_ref": "AHSP MEP — A.5.1.1.5",
+      "aliases": ["sistem grounding arde", "pentanahan tembaga", "grounding panel listrik"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.500" },
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.500" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.050" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.025" },
+        { "type": "bahan", "resource_id": "M.67", "name": "Rod Grounding Tembaga 5/8\" + Kabel BC 16 mm2", "unit": "set", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.6",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 titik Instalasi Stop Kontak Daya Besar / Water Heater (NYM 3x4)",
+      "unit": "titik",
+      "regulation_ref": "AHSP MEP — A.5.1.1.6",
+      "aliases": ["stop kontak daya besar", "jalur kabel water heater", "titik daya nym 3x4"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.035" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
+        { "type": "bahan", "resource_id": "M.66", "name": "Kabel NYM 3x4 mm2 SNI", "unit": "m'", "coefficient": "12.000" },
+        { "type": "bahan", "resource_id": "M.48", "name": "Pipa Conduit PVC 20 mm + Klem", "unit": "m'", "coefficient": "9.000" },
+        { "type": "bahan", "resource_id": "M.49", "name": "Saklar / Stop Kontak Inbow SNI", "unit": "buah", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.5.1.1.7",
+      "category": "Pekerjaan Elektrikal",
+      "name": "Pemasangan 1 buah Lampu Dinding / Taman Eksterior IP65",
+      "unit": "buah",
+      "regulation_ref": "AHSP MEP — A.5.1.1.7",
+      "aliases": ["lampu dinding eksterior", "lampu taman waterproof ip65", "lampu fasad"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.100" },
+        { "type": "tenaga", "resource_id": "L.09", "name": "Tukang Listrik / MEP", "unit": "OH", "coefficient": "0.150" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.005" },
+        { "type": "bahan", "resource_id": "M.68", "name": "Lampu Dinding / Taman Eksterior Waterproof IP65", "unit": "buah", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.46", "name": "Sealant Kaca & Aluminium", "unit": "tube", "coefficient": "0.100" }
+      ]
+    },
+    {
+      "code": "A.4.2.1.15",
+      "category": "Pekerjaan Pintu & Jendela",
+      "name": "Pemasangan 1 unit Jendela Casement Aluminium 4\" + Kaca 5 mm Lengkap",
+      "unit": "unit",
+      "regulation_ref": "AHSP Cipta Karya — A.4.2.1.15",
+      "aliases": ["jendela casement aluminium", "jendela aluminium kaca 5mm", "paket jendela aluminium"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.350" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.035" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.018" },
+        { "type": "bahan", "resource_id": "M.41", "name": "Profil Kusen Aluminium 4\" Powder Coating", "unit": "m'", "coefficient": "6.200" },
+        { "type": "bahan", "resource_id": "M.43", "name": "Kaca Polos Tebal 5 mm", "unit": "m2", "coefficient": "0.950" },
+        { "type": "bahan", "resource_id": "M.45", "name": "Engsel & Aksesoris Pintu/Jendela", "unit": "set", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.46", "name": "Sealant Kaca & Aluminium", "unit": "tube", "coefficient": "0.350" }
+      ]
+    },
+    {
+      "code": "A.4.6.1.8",
+      "category": "Pekerjaan Pintu & Jendela",
+      "name": "Pemasangan 1 unit Pintu Kamar Mandi PVC / Aluminium Lengkap Kusen",
+      "unit": "unit",
+      "regulation_ref": "AHSP Cipta Karya — A.4.6.1.8",
+      "aliases": ["pintu kamar mandi pvc", "pintu toilet aluminium", "pintu wc lengkap kusen"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.03", "name": "Tukang Kayu", "unit": "OH", "coefficient": "0.250" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.025" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.013" },
+        { "type": "bahan", "resource_id": "M.69", "name": "Pintu Kamar Mandi PVC / Aluminium Lengkap Kusen", "unit": "unit", "coefficient": "1.000" },
+        { "type": "bahan", "resource_id": "M.46", "name": "Sealant Kaca & Aluminium", "unit": "tube", "coefficient": "0.250" }
+      ]
+    },
+    {
+      "code": "A.2.2.1.13",
+      "category": "Pekerjaan Pembongkaran",
+      "name": "Pembongkaran 1 m3 Beton Bertulang + Pembersihan Puing",
+      "unit": "m3",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.13",
+      "aliases": ["pembongkaran beton bertulang", "bongkar dak beton", "bobok beton jackhammer"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "4.000" },
+        { "type": "tenaga", "resource_id": "L.06", "name": "Tukang Gali / Umum", "unit": "OH", "coefficient": "1.500" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.200" },
+        { "type": "peralatan", "resource_id": "E.05", "name": "Sewa Jackhammer / Mesin Las Listrik", "unit": "jam", "coefficient": "3.000" },
+        { "type": "peralatan", "resource_id": "E.04", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "coefficient": "1.000" }
+      ]
+    },
+    {
+      "code": "A.2.2.1.14",
+      "category": "Pekerjaan Pembongkaran",
+      "name": "Pembongkaran 1 m2 Dinding Pasangan Bata / Hebel + Buang Puing",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.14",
+      "aliases": ["bongkar dinding bata", "pembongkaran tembok lama", "bobok pasangan bata"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.600" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.030" },
+        { "type": "peralatan", "resource_id": "E.04", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "coefficient": "0.250" }
+      ]
+    },
+    {
+      "code": "A.2.2.1.15",
+      "category": "Pekerjaan Pembongkaran",
+      "name": "Pembongkaran 1 m2 Lantai Keramik / Penutup Atap Lama",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.2.2.1.15",
+      "aliases": ["bongkar keramik lantai", "pembongkaran atap lama", "kupas lantai keramik"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.400" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.020" },
+        { "type": "peralatan", "resource_id": "E.04", "name": "Alat Bantu & Peralatan Kerja", "unit": "ls", "coefficient": "0.200" }
+      ]
+    },
+    {
+      "code": "A.4.2.1.1",
+      "category": "Pekerjaan Besi & Baja",
+      "name": "Konstruksi 1 kg Rangka Baja Profil WF / H-Beam (Fabrikasi & Erection)",
+      "unit": "kg",
+      "regulation_ref": "AHSP Cipta Karya — A.4.2.1.1",
+      "aliases": ["konstruksi baja wf", "rangka baja h-beam", "struktur baja profil wf"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.060" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.060" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.006" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.003" },
+        { "type": "bahan", "resource_id": "M.70", "name": "Baja Profil WF / H-Beam SNI", "unit": "kg", "coefficient": "1.150" },
+        { "type": "peralatan", "resource_id": "E.05", "name": "Sewa Jackhammer / Mesin Las Listrik", "unit": "jam", "coefficient": "0.040" }
+      ]
+    },
+    {
+      "code": "A.4.2.1.18",
+      "category": "Pekerjaan Besi & Baja",
+      "name": "Pemasangan 1 m2 Kanopi / Railing Rangka Besi Hollow Galvanis + Cat",
+      "unit": "m2",
+      "regulation_ref": "AHSP Cipta Karya — A.4.2.1.18",
+      "aliases": ["kanopi besi hollow", "railing tangga hollow galvanis", "pagar besi hollow"],
+      "components": [
+        { "type": "tenaga", "resource_id": "L.01", "name": "Pekerja", "unit": "OH", "coefficient": "0.450" },
+        { "type": "tenaga", "resource_id": "L.04", "name": "Tukang Besi", "unit": "OH", "coefficient": "0.450" },
+        { "type": "tenaga", "resource_id": "L.05", "name": "Tukang Cat", "unit": "OH", "coefficient": "0.120" },
+        { "type": "tenaga", "resource_id": "L.07", "name": "Kepala Tukang", "unit": "OH", "coefficient": "0.045" },
+        { "type": "tenaga", "resource_id": "L.08", "name": "Mandor", "unit": "OH", "coefficient": "0.023" },
+        { "type": "bahan", "resource_id": "M.71", "name": "Besi Hollow Galvanis 40x60 / 40x40 (6m)", "unit": "batang", "coefficient": "1.350" },
+        { "type": "bahan", "resource_id": "M.27", "name": "Cat Dasar (Alkali Sealer)", "unit": "kg", "coefficient": "0.250" },
+        { "type": "peralatan", "resource_id": "E.05", "name": "Sewa Jackhammer / Mesin Las Listrik", "unit": "jam", "coefficient": "0.400" }
+      ]
     }
   ]
 }
